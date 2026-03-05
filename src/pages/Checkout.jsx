@@ -91,9 +91,12 @@ export default function Checkout() {
                         <h3 className="text-lg font-bold text-[#610361] mb-4 font-winkySans">Resumen</h3>
                         <div className="space-y-3 border-b border-gray-200 pb-4">
                             {cart.map(item => (
-                                <div key={item.id} className="flex justify-between text-sm text-gray-600 font-winkySans">
-                                    <span>{item.name} x{item.quantity}</span>
-                                    <span>COP {item.price * item.quantity}</span>
+                                <div key={item.variantId || item.id} className="flex justify-between text-sm text-gray-600 font-winkySans">
+                                    <span className="truncate mr-2">
+                                        {item.name} x{item.quantity}
+                                        {item.variantDetails && <span className="text-xs text-gray-400 ml-1">({item.variantDetails})</span>}
+                                    </span>
+                                    <span className="whitespace-nowrap">COP {item.price * item.quantity}</span>
                                 </div>
                             ))}
                         </div>

@@ -130,7 +130,7 @@ export default function Orders() {
         // --- Products table ---
         const productsY = Math.max(doc.lastAutoTable?.finalY ?? 190, 190) + 20;
         const products = (order.shopping || []).map(item => ({
-            descripcion: item.name || item.title || 'Producto',
+            descripcion: (item.name || item.title || 'Producto') + (item.variantDetails ? `\n${item.variantDetails}` : ''),
             cantidad: item.quantity || 1,
             precioUnitario: `COP ${Number(item.price).toLocaleString('es-CO')}`,
             importe: `COP ${(Number(item.price) * (item.quantity || 1)).toLocaleString('es-CO')}`,
@@ -270,8 +270,7 @@ export default function Orders() {
                                                         {item.title}
                                                     </Link>
                                                     <div className="flex gap-2 text-xs text-gray-500 mt-1">
-                                                        {item.size && <span>Talla: {item.size}</span>}
-                                                        {item.color && <span>Color: {item.color}</span>}
+                                                        {item.variantDetails && <span>{item.variantDetails}</span>}
                                                     </div>
                                                 </div>
                                                 <div className="text-right">

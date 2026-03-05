@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -7,6 +7,7 @@ import productService from '../services/productService';
 export default function ProductCard({ product }) {
     const { accountId, isAuthenticated, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
     const { cart, addToCart, updateQty, removeItem } = useCart();
+    const navigate = useNavigate();
     
     const isFav = favoriteIds.includes(product?.id);
     const [favorited, setFavorited] = useState(isFav);
@@ -14,7 +15,7 @@ export default function ProductCard({ product }) {
 
     useEffect(() => setFavorited(favoriteIds.includes(product?.id)), [favoriteIds, product?.id]);
 
-    const cartItem = cart.find(i => i.id === product?.id);
+    const cartItem = cart.find(i => i.variantId === product?.defaultVariantId) || cart.find(i => i.id === product?.id);
     const cartQty = cartItem?.quantity || 0;
 
     const name  = product?.title || product?.name || 'Producto';
@@ -27,8 +28,13 @@ export default function ProductCard({ product }) {
 
     const handleAddToCart = () => {
         if (!product || outOfStock) return;
+        if (product.hasVariants) {
+            navigate(`/product/${slug}`);
+            return;
+        }
         if (stock !== null && cartQty >= stock) return;
-        addToCart(product, 1);
+        // Product without real variants — use defaultVariantId
+        addToCart({ ...product, variantId: product.defaultVariantId }, 1);
     };
 
     const handleRemoveFromCart = () => {
@@ -124,6 +130,12 @@ export default function ProductCard({ product }) {
                         <span className="text-xs text-red-500 font-semibold font-winkySans bg-red-50 px-3 py-1.5 rounded-lg">
                             Sin stock
                         </span>
+                    ) : product.hasVariants ? (
+                        <Link to={`/product/${slug}`}
+                            className="flex items-center gap-1.5 bg-[#9b30a0] text-white text-sm px-3 py-1.5 rounded-lg hover:bg-[#7b2585] transition-all active:scale-95">
+                            <i className="fa-solid fa-list text-xs"></i>
+                            <span>Ver opciones</span>
+                        </Link>
                     ) : cartQty > 0 ? (
                         <div className="flex items-center gap-0.5">
                             <button onClick={handleRemoveFromCart}

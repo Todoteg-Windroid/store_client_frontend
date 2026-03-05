@@ -24,44 +24,93 @@ export default function Product() {
 
     // Dynamic Variants State
     const [selectedOptions, setSelectedOptions] = useState({}); // { "Color": "Rojo", "Modelo": "GTX 1060" }
-    const [lastSelectedType, setLastSelectedType] = useState(null); // último tipo seleccionado
 
     // Derive available variant types and their unique options from product.variants
+    // Ordered deterministically: types by min option ID, options within each type by ID
     const variantTypes = useMemo(() => {
         if (!product?.variants) return {};
         const types = {};
+        const typeMinId = {}; // tracks min option.id per type for stable ordering
         product.variants.forEach(variant => {
             variant.options?.forEach(opt => {
                 if (!types[opt.typeName]) {
                     types[opt.typeName] = new Map();
+                    typeMinId[opt.typeName] = opt.id;
+                } else {
+                    typeMinId[opt.typeName] = Math.min(typeMinId[opt.typeName], opt.id);
                 }
                 if (!types[opt.typeName].has(opt.value)) {
                     types[opt.typeName].set(opt.value, opt);
                 }
             });
         });
-        // Convert Maps to Arrays
+        // Sort type names by their min option ID (creation order proxy → stable across refreshes)
+        const sortedTypeNames = Object.keys(types).sort((a, b) => typeMinId[a] - typeMinId[b]);
         const result = {};
-        for (const key in types) {
-            result[key] = Array.from(types[key].values());
+        for (const key of sortedTypeNames) {
+            // Sort options within each type by ID (creation order → stable across refreshes)
+            result[key] = Array.from(types[key].values()).sort((a, b) => a.id - b.id);
         }
         return result;
     }, [product]);
 
-    // Find the variant that matches the last selected option type
+    // Number of variant dimensions (e.g. 2 for Color + Modelo)
+    const variantTypeNames = useMemo(() => Object.keys(variantTypes), [variantTypes]);
+
+    // Find the variant that matches ALL selected options (combination matching)
     const currentVariant = useMemo(() => {
         if (!product?.variants || product.variants.length === 0) return null;
-        if (Object.keys(variantTypes).length === 0) return product.variants[0];
-        if (!lastSelectedType || !selectedOptions[lastSelectedType]) return null;
+        if (variantTypeNames.length === 0) return product.variants[0];
 
-        const targetValue = selectedOptions[lastSelectedType];
-        const matched = product.variants.find(v => {
+        const selectedEntries = Object.entries(selectedOptions);
+        if (selectedEntries.length === 0) return null;
+
+        // Try exact match first (all types selected)
+        const exactMatch = product.variants.find(v => {
             if (!v.options) return false;
-            return v.options.some(opt => opt.typeName === lastSelectedType && opt.value === targetValue);
+            return selectedEntries.every(([typeName, value]) =>
+                v.options.some(opt => opt.typeName === typeName && opt.value === value)
+            );
+        });
+        if (exactMatch) return exactMatch;
+
+        // Partial match: some types still not selected
+        if (selectedEntries.length < variantTypeNames.length) {
+            return product.variants.find(v => {
+                if (!v.options) return false;
+                return selectedEntries.every(([typeName, value]) =>
+                    v.options.some(opt => opt.typeName === typeName && opt.value === value)
+                );
+            }) || null;
+        }
+
+        return null;
+    }, [product, selectedOptions, variantTypeNames]);
+
+    // Get options for a type, marking which ones are incompatible with other current selections
+    const getAvailableOptions = useCallback((typeName) => {
+        if (!product?.variants || !variantTypes[typeName]) return variantTypes[typeName] || [];
+        const otherSelections = Object.entries(selectedOptions).filter(([key]) => key !== typeName);
+
+        if (otherSelections.length === 0) return variantTypes[typeName];
+
+        const availableValues = new Set();
+        product.variants.forEach(v => {
+            if (!v.options) return;
+            const matchesOthers = otherSelections.every(([selType, selValue]) =>
+                v.options.some(o => o.typeName === selType && o.value === selValue)
+            );
+            if (matchesOthers) {
+                const opt = v.options.find(o => o.typeName === typeName);
+                if (opt) availableValues.add(opt.value);
+            }
         });
 
-        return matched || null;
-    }, [product, selectedOptions, lastSelectedType, variantTypes]);
+        return variantTypes[typeName].map(opt => ({
+            ...opt,
+            unavailable: !availableValues.has(opt.value)
+        }));
+    }, [product, selectedOptions, variantTypes]);
 
     // Derived stock based on selected variant, or fallback to total stock
     const displayStock = currentVariant ? currentVariant.stock : product?.stock;
@@ -82,7 +131,6 @@ export default function Product() {
 
                 // Do not auto-select variants to allow full gallery view initially
                 setSelectedOptions({});
-                setLastSelectedType(null);
                 setMainImage(data.images?.[0] || '/assets/images/products/product1.jpg');
                 setImageIndex(0);
                 setQty(1);
@@ -106,10 +154,22 @@ export default function Product() {
             .finally(() => setLoading(false));
     }, [slug]);
 
-    // Handle Option Click
-    const handleOptionSelect = (typeName, value, metaValue) => {
-        setSelectedOptions(prev => ({ ...prev, [typeName]: value }));
-        setLastSelectedType(typeName);
+    // Handle Option Click: selects the option and clears other types whose current
+    // selection is incompatible with the new choice (avoids permanent lock)
+    const handleOptionSelect = (typeName, value) => {
+        setSelectedOptions(prev => {
+            const next = { ...prev, [typeName]: value };
+            // For every OTHER type that has a selection, check if it's still compatible
+            for (const otherType of Object.keys(next)) {
+                if (otherType === typeName) continue;
+                const isCompatible = product?.variants?.some(v =>
+                    v.options?.some(o => o.typeName === typeName && o.value === value) &&
+                    v.options?.some(o => o.typeName === otherType && o.value === next[otherType])
+                );
+                if (!isCompatible) delete next[otherType];
+            }
+            return next;
+        });
     };
 
     // Sync image & carousel index when currentVariant changes
@@ -133,9 +193,13 @@ export default function Product() {
         if (!product) return;
 
         if (!currentVariant && product.variants?.length > 0) {
-             Swal.fire({
+            const missingTypes = variantTypeNames.filter(t => !selectedOptions[t]);
+            Swal.fire({
                 toast: true, position: 'top-end', icon: 'warning',
-                title: 'Selecciona una variante antes de agregar', showConfirmButton: false, timer: 2500,
+                title: missingTypes.length > 0
+                    ? `Selecciona: ${missingTypes.join(', ')}`
+                    : 'Selecciona una variante antes de agregar',
+                showConfirmButton: false, timer: 2500,
             });
             return;
         }
@@ -345,31 +409,61 @@ export default function Product() {
                         )}
 
                         {/* Dynamic Variants */}
-                        {Object.keys(variantTypes).length > 0 && Object.entries(variantTypes).map(([typeName, options], idx) => {
-                            const isColor = options.some(o => o.metaValue && o.metaValue.startsWith('#'));
+                        {Object.keys(variantTypes).length > 0 && Object.entries(variantTypes).map(([typeName]) => {
+                            const filteredOptions = getAvailableOptions(typeName);
+                            const isColor = filteredOptions.some(o => o.metaValue && o.metaValue.startsWith('#'));
                             
                             return (
                                 <div key={typeName} className="mt-5">
                                     <h3 className="text-sm text-gray-500 font-winkySans mb-2">
-                                        {typeName}: <span className="text-[#610361] font-semibold">{selectedOptions[typeName]}</span>
+                                        {typeName}:{' '}
+                                        {selectedOptions[typeName]
+                                            ? <span className="text-[#610361] font-semibold">{selectedOptions[typeName]}</span>
+                                            : <span className="text-gray-400 italic">Selecciona una opción</span>
+                                        }
                                     </h3>
                                     <div className="flex gap-2 flex-wrap">
-                                        {options.map((opt, i) => {
+                                        {filteredOptions.map((opt) => {
                                             const isSelected = selectedOptions[typeName] === opt.value;
+                                            const isUnavailable = opt.unavailable;
                                             
                                             if (isColor) {
+                                                // Color circle: diagonal slash overlay when unavailable (Amazon style)
                                                 return (
-                                                    <button key={opt.id} 
-                                                        onClick={() => handleOptionSelect(typeName, opt.value, opt.metaValue)}
-                                                        className={`w-8 h-8 rounded-full border-2 transition shadow-sm ${isSelected ? 'border-[#9b30a0] ring-2 ring-[#9b30a0] ring-offset-2' : 'border-gray-200 hover:border-[#9b30a0]'}`}
-                                                        style={{ backgroundColor: opt.metaValue || '#ccc' }}
-                                                        title={opt.value} />
+                                                    <button
+                                                        key={opt.id}
+                                                        onClick={() => handleOptionSelect(typeName, opt.value)}
+                                                        title={isUnavailable ? `${opt.value} — cambiará otras selecciones` : opt.value}
+                                                        className={`relative w-9 h-9 rounded-full border-2 transition-all cursor-pointer flex-shrink-0
+                                                            ${isSelected
+                                                                ? 'border-[#9b30a0] ring-2 ring-[#9b30a0] ring-offset-2 scale-110'
+                                                                : isUnavailable
+                                                                    ? 'border-gray-300 opacity-50 hover:opacity-80 hover:border-[#9b30a0]'
+                                                                    : 'border-gray-200 hover:border-[#9b30a0] hover:scale-105'
+                                                            }`}
+                                                        style={{ backgroundColor: opt.metaValue || '#ccc' }}>
+                                                        {/* Diagonal slash for unavailable */}
+                                                        {isUnavailable && (
+                                                            <span className="absolute inset-0 flex items-center justify-center pointer-events-none rounded-full overflow-hidden">
+                                                                <span className="block w-[141%] h-[1.5px] bg-gray-500/70 rotate-45 origin-center" />
+                                                            </span>
+                                                        )}
+                                                    </button>
                                                 );
                                             } else {
+                                                // Text button: strikethrough when unavailable
                                                 return (
-                                                    <button key={opt.id} 
-                                                        onClick={() => handleOptionSelect(typeName, opt.value, opt.metaValue)}
-                                                        className={`px-4 py-1.5 rounded-lg text-sm font-winkySans border-2 transition ${isSelected ? 'border-[#9b30a0] bg-[#9b30a0] text-white' : 'border-gray-200 text-gray-600 hover:border-[#9b30a0]'}`}>
+                                                    <button
+                                                        key={opt.id}
+                                                        onClick={() => handleOptionSelect(typeName, opt.value)}
+                                                        title={isUnavailable ? `${opt.value} — cambiará otras selecciones` : opt.value}
+                                                        className={`px-4 py-1.5 rounded-lg text-sm font-winkySans border-2 transition-all cursor-pointer
+                                                            ${isSelected
+                                                                ? 'border-[#9b30a0] bg-[#9b30a0] text-white'
+                                                                : isUnavailable
+                                                                    ? 'border-dashed border-gray-300 text-gray-400 line-through opacity-60 hover:opacity-90 hover:border-[#9b30a0] hover:text-gray-500 hover:no-underline'
+                                                                    : 'border-gray-200 text-gray-600 hover:border-[#9b30a0]'
+                                                            }`}>
                                                         {opt.value}
                                                     </button>
                                                 );

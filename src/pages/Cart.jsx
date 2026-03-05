@@ -36,6 +36,7 @@ export default function Cart() {
                                         onError={(e) => { e.target.onerror = null; e.target.src = '/assets/images/products/product1.jpg'; }} />
                                     <div className="flex-1">
                                         <Link to={`/product/${item.slug}`} className="text-[#610361] font-medium hover:underline font-winkySans">{item.name}</Link>
+                                        {item.variantDetails && <p className="text-xs text-gray-400 font-winkySans mt-0.5">{item.variantDetails}</p>}
                                         <p className="text-gray-500 text-sm font-winkySans">COP {item.price}</p>
                                     </div>
                                     <div className="flex items-center border border-[#e6affc] rounded-lg divide-x divide-[#e6affc]">
