@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, ArrowLeft, Send } from 'lucide-react';
+import { jwtDecode } from 'jwt-decode';
+import { getAccessToken } from '../../services/api';
 import { useChat } from '../../context/ChatContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -20,6 +22,10 @@ export default function ChatWidget() {
 
     if (!isAuthenticated) return null;
 
+    const myEmail = (() => {
+        try { return jwtDecode(getAccessToken()).sub; } catch { return null; }
+    })();
+
     const handleSend = (e) => {
         e.preventDefault();
         if (!input.trim()) return;
@@ -36,7 +42,7 @@ export default function ChatWidget() {
         leaveChat();
     };
 
-    const onlineContacts = contacts.filter(c => c.status);
+    const onlineContacts = contacts.filter(c => c.status && c.email !== myEmail);
 
     return (
         <div className="fixed bottom-6 right-6 z-50">
@@ -100,7 +106,7 @@ export default function ChatWidget() {
                         <>
                             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 bg-gray-50">
                                 {messages.filter(m => m.type === 'CHAT').map((msg, i) => {
-                                    const isMine = msg.sender !== currentChat;
+                                    const isMine = msg.sender === myEmail;
                                     return (
                                         <div key={msg.id || i}
                                              className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>

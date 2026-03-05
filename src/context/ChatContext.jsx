@@ -1,10 +1,20 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { jwtDecode } from 'jwt-decode';
 import { getAccessToken, isTokenExpired } from '../services/api';
 import { useAuth } from './AuthContext';
 
 const ChatContext = createContext(null);
 
 const CHAT_WS_URL = import.meta.env.VITE_CHAT_WS_URL || 'ws://localhost:8081/chat-socket';
+
+const getEmailFromToken = () => {
+    const token = getAccessToken();
+    if (!token) return null;
+    try {
+        const decoded = jwtDecode(token);
+        return decoded.sub || null;
+    } catch { return null; }
+};
 
 export function ChatProvider({ children }) {
     const { isAuthenticated, user } = useAuth();
@@ -64,9 +74,10 @@ export function ChatProvider({ children }) {
 
         ws.onopen = () => {
             setConnected(true);
+            const displayName = user?.name || getEmailFromToken() || 'User';
             ws.send(JSON.stringify({
                 type: 'JOIN',
-                username: user?.name || user?.email || 'User'
+                username: displayName
             }));
         };
 
@@ -114,23 +125,23 @@ export function ChatProvider({ children }) {
 
         ws.send(JSON.stringify({
             type: 'JOIN_CHAT',
-            sender: user?.email,
+            sender: getEmailFromToken(),
             recipient: recipientEmail
         }));
-    }, [user]);
+    }, []);
 
     const leaveChat = useCallback(() => {
         const ws = wsRef.current;
         if (currentChatRef.current && ws?.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({
                 type: 'LEAVE_CHAT',
-                sender: user?.email,
+                sender: getEmailFromToken(),
                 recipient: currentChatRef.current
             }));
         }
         setCurrentChat(null);
         setMessages([]);
-    }, [user]);
+    }, []);
 
     const sendMessage = useCallback((content) => {
         const ws = wsRef.current;
@@ -138,11 +149,11 @@ export function ChatProvider({ children }) {
 
         ws.send(JSON.stringify({
             type: 'CHAT',
-            sender: user?.email,
+            sender: getEmailFromToken(),
             recipient: currentChatRef.current,
             content
         }));
-    }, [user]);
+    }, []);
 
     return (
         <ChatContext.Provider value={{
