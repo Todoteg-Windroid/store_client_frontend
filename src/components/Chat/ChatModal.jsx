@@ -4,7 +4,7 @@ import { useChat } from '../../context/ChatContext';
 
 export default function ChatModal() {
     const {
-        chatOpen, messages, productRef, productSent,
+        chatOpen, connected, messages, productRef, productSent,
         closeChat, sendMessage, getEmailFromToken
     } = useChat();
 
@@ -48,6 +48,11 @@ export default function ChatModal() {
 
                 {/* Messages */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-gray-50">
+                    {!connected && (
+                        <div className="flex items-center justify-center py-8 text-gray-400 text-sm">
+                            <i className="fa-solid fa-spinner fa-spin mr-2"></i> Conectando...
+                        </div>
+                    )}
                     {messages.filter(m => m.type === 'CHAT').map((msg, i) => {
                         const isMine = msg.sender === myEmail;
                         const hasProduct = msg.productName;
@@ -120,13 +125,14 @@ export default function ChatModal() {
                         type="text"
                         value={input}
                         onChange={e => setInput(e.target.value)}
-                        placeholder="Escribe un mensaje..."
+                        placeholder={connected ? "Escribe un mensaje..." : "Reconectando..."}
                         className="flex-1 text-sm border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:border-[#9b30a0] transition-colors"
                         autoFocus
+                        disabled={!connected}
                     />
                     <button
                         type="submit"
-                        disabled={!input.trim()}
+                        disabled={!input.trim() || !connected}
                         className="w-9 h-9 bg-[#9b30a0] text-white rounded-full flex items-center justify-center hover:bg-[#7b2080] disabled:opacity-40 transition-colors shrink-0">
                         <Send size={16} />
                     </button>

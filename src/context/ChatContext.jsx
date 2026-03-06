@@ -70,6 +70,7 @@ export function ChatProvider({ children }) {
                 setConnected(false);
                 wsRef.current = null;
                 joinedRef.current = false;
+                // If chat was open, keep it open so user sees disconnect state
             };
         });
     }, [handleMessage]);
