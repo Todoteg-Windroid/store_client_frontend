@@ -1,0 +1,118 @@
+import { useState, useRef, useEffect } from 'react';
+import { X, Send } from 'lucide-react';
+import { useChat } from '../../context/ChatContext';
+
+export default function ChatModal() {
+    const {
+        chatOpen, messages, productRef,
+        closeChat, sendMessage, getEmailFromToken
+    } = useChat();
+
+    const [input, setInput] = useState('');
+    const messagesEndRef = useRef(null);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
+
+    if (!chatOpen) return null;
+
+    const myEmail = getEmailFromToken();
+
+    const handleSend = (e) => {
+        e.preventDefault();
+        if (!input.trim()) return;
+        sendMessage(input.trim());
+        setInput('');
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+                 style={{ height: 'min(560px, 85vh)' }}>
+                {/* Header */}
+                <div className="bg-[#9b30a0] text-white px-4 py-3 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <i className="fa-solid fa-headset text-lg"></i>
+                        <div className="min-w-0">
+                            <p className="font-medium text-sm truncate">Consultar al vendedor</p>
+                            {productRef && (
+                                <p className="text-xs text-purple-200 truncate">{productRef.title}</p>
+                            )}
+                        </div>
+                    </div>
+                    <button onClick={closeChat} className="hover:text-purple-200 transition-colors ml-2 shrink-0">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-gray-50">
+                    {messages.filter(m => m.type === 'CHAT').map((msg, i) => {
+                        const isMine = msg.sender === myEmail;
+                        const hasProduct = msg.productName;
+
+                        return (
+                            <div key={msg.id || i}
+                                 className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                                <div className={`max-w-[80%] rounded-2xl text-sm break-words
+                                    ${isMine
+                                        ? 'bg-[#9b30a0] text-white rounded-br-sm'
+                                        : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm shadow-sm'
+                                    }`}>
+                                    {/* Product card inside message */}
+                                    {hasProduct && (
+                                        <div className={`flex gap-3 p-3 ${!isMine ? 'border-b border-gray-100' : 'border-b border-purple-400/30'}`}>
+                                            {msg.productImage && (
+                                                <img src={msg.productImage} alt={msg.productName}
+                                                     className="w-14 h-14 object-cover rounded-lg shrink-0" />
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className={`font-medium text-xs truncate ${isMine ? 'text-white' : 'text-gray-900'}`}>
+                                                    {msg.productName}
+                                                </p>
+                                                {msg.variantDetails && (
+                                                    <p className={`text-[11px] ${isMine ? 'text-purple-200' : 'text-gray-500'}`}>
+                                                        {msg.variantDetails}
+                                                    </p>
+                                                )}
+                                                <p className={`text-xs font-semibold mt-0.5 ${isMine ? 'text-purple-100' : 'text-[#9b30a0]'}`}>
+                                                    COP {Number(msg.productPrice).toLocaleString('es-CO')}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
+                                    <p className="px-3 py-2">{msg.content}</p>
+                                    {msg.date && (
+                                        <span className={`block text-[10px] px-3 pb-2 ${isMine ? 'text-purple-200' : 'text-gray-400'}`}>
+                                            {new Date(msg.date).toLocaleString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    <div ref={messagesEndRef} />
+                </div>
+
+                {/* Input */}
+                <form onSubmit={handleSend} className="border-t border-gray-200 px-3 py-2 flex items-center gap-2 bg-white shrink-0">
+                    <input
+                        type="text"
+                        value={input}
+                        onChange={e => setInput(e.target.value)}
+                        placeholder="Escribe un mensaje..."
+                        className="flex-1 text-sm border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:border-[#9b30a0] transition-colors"
+                        autoFocus
+                    />
+                    <button
+                        type="submit"
+                        disabled={!input.trim()}
+                        className="w-9 h-9 bg-[#9b30a0] text-white rounded-full flex items-center justify-center hover:bg-[#7b2080] disabled:opacity-40 transition-colors shrink-0">
+                        <Send size={16} />
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+}

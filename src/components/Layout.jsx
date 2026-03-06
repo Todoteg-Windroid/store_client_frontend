@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
-import ChatWidget from './Chat/ChatWidget';
+import ChatModal from './Chat/ChatModal';
 
 export default function Layout() {
     return (
@@ -9,7 +9,7 @@ export default function Layout() {
             <Header />
             <Outlet />
             <Footer />
-            <ChatWidget />
+            <ChatModal />
         </>
     );
 }

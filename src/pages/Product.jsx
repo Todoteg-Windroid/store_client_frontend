@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useChat } from '../context/ChatContext';
 import productService from '../services/productService';
 import Breadcrumb from '../components/Breadcrumb';
 import ProductCard from '../components/ProductCard';
@@ -12,6 +13,7 @@ export default function Product() {
     const navigate = useNavigate();
     const { isAuthenticated, accountId, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
     const { addToCart, cart } = useCart();
+    const { openProductChat } = useChat();
 
     const [product, setProduct] = useState(null);
     const [relatedProducts, setRelatedProducts] = useState([]);
@@ -508,6 +510,25 @@ export default function Product() {
                                         <i className="fa-solid fa-heart"></i>
                                     </button>
                                 </div>
+
+                                {/* Consultar al vendedor */}
+                                <button
+                                    onClick={() => {
+                                        if (!isAuthenticated) { navigate('/login'); return; }
+                                        const variantDetails = currentVariant
+                                            ? currentVariant.options.map(o => o.value).join(', ')
+                                            : '';
+                                        openProductChat({
+                                            title: product.title || product.name,
+                                            image: mainImage,
+                                            price: currentVariant?.price || product.price,
+                                            slug: product.slug,
+                                            variantDetails
+                                        }, product.title || 'Cliente');
+                                    }}
+                                    className="w-full h-11 bg-white text-[#9b30a0] border-2 border-[#9b30a0] font-medium rounded-lg hover:bg-[#fdf5ff] transition flex items-center justify-center gap-2 shadow-sm">
+                                    <i className="fa-solid fa-headset"></i> Consultar al vendedor
+                                </button>
                             </div>
                             )}
                         </div>
