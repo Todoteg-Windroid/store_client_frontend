@@ -11,7 +11,7 @@ import Swal from 'sweetalert2';
 export default function Product() {
     const { slug } = useParams();
     const navigate = useNavigate();
-    const { isAuthenticated, accountId, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
+    const { isAuthenticated, user, accountId, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
     const { addToCart, cart } = useCart();
     const { openProductChat } = useChat();
 
@@ -482,6 +482,7 @@ export default function Product() {
                                     <i className="fa-solid fa-ban mr-2"></i>Producto agotado
                                 </span>
                             ) : (
+                            <>
                             <div className="flex flex-col sm:flex-row gap-3 items-stretch justify-between w-full">
                                 <div className="flex border border-[#9b30a0] rounded-lg text-[#610361] divide-x divide-[#9b30a0] bg-transparent overflow-hidden h-12 shrink-0">
                                     <button onClick={() => setQty(q => Math.max(1, q - 1))}
@@ -510,26 +511,27 @@ export default function Product() {
                                         <i className="fa-solid fa-heart"></i>
                                     </button>
                                 </div>
-
-                                {/* Consultar al vendedor */}
-                                <button
-                                    onClick={() => {
-                                        if (!isAuthenticated) { navigate('/login'); return; }
-                                        const variantDetails = currentVariant
-                                            ? currentVariant.options.map(o => o.value).join(', ')
-                                            : '';
-                                        openProductChat({
-                                            title: product.title || product.name,
-                                            image: mainImage,
-                                            price: currentVariant?.price || product.price,
-                                            slug: product.slug,
-                                            variantDetails
-                                        }, product.title || 'Cliente');
-                                    }}
-                                    className="w-full h-11 bg-white text-[#9b30a0] border-2 border-[#9b30a0] font-medium rounded-lg hover:bg-[#fdf5ff] transition flex items-center justify-center gap-2 shadow-sm">
-                                    <i className="fa-solid fa-headset"></i> Consultar al vendedor
-                                </button>
                             </div>
+
+                            {/* Consultar al vendedor - separate row */}
+                            <button
+                                onClick={() => {
+                                    if (!isAuthenticated) { navigate('/login'); return; }
+                                    const variantDetails = currentVariant
+                                        ? currentVariant.options.map(o => o.value).join(', ')
+                                        : '';
+                                    openProductChat({
+                                        title: product.title || product.name,
+                                        image: mainImage,
+                                        price: currentVariant?.price || product.price,
+                                        slug: product.slug,
+                                        variantDetails
+                                    }, user?.name || 'Cliente');
+                                }}
+                                className="w-full h-11 bg-white text-[#9b30a0] border-2 border-[#9b30a0] font-medium rounded-lg hover:bg-[#fdf5ff] transition flex items-center justify-center gap-2 shadow-sm">
+                                <i className="fa-solid fa-headset"></i> Consultar al vendedor
+                            </button>
+                            </>
                             )}
                         </div>
                         {product.tags?.length > 0 && (

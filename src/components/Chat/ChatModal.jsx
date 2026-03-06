@@ -4,7 +4,7 @@ import { useChat } from '../../context/ChatContext';
 
 export default function ChatModal() {
     const {
-        chatOpen, messages, productRef,
+        chatOpen, messages, productRef, productSent,
         closeChat, sendMessage, getEmailFromToken
     } = useChat();
 
@@ -96,7 +96,26 @@ export default function ChatModal() {
                 </div>
 
                 {/* Input */}
-                <form onSubmit={handleSend} className="border-t border-gray-200 px-3 py-2 flex items-center gap-2 bg-white shrink-0">
+                <form onSubmit={handleSend} className="border-t border-gray-200 bg-white shrink-0">
+                    {/* Product context card (shown until first message sent) */}
+                    {productRef && !productSent && (
+                        <div className="flex items-center gap-3 px-3 pt-2 pb-1 bg-purple-50 border-b border-purple-100">
+                            {productRef.image && (
+                                <img src={productRef.image} alt={productRef.title}
+                                     className="w-10 h-10 object-cover rounded-md shrink-0" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-gray-800 truncate">{productRef.title}</p>
+                                {productRef.variantDetails && (
+                                    <p className="text-[10px] text-gray-500">{productRef.variantDetails}</p>
+                                )}
+                            </div>
+                            <span className="text-xs font-semibold text-[#9b30a0] shrink-0">
+                                COP {Number(productRef.price).toLocaleString('es-CO')}
+                            </span>
+                        </div>
+                    )}
+                    <div className="px-3 py-2 flex items-center gap-2">
                     <input
                         type="text"
                         value={input}
@@ -111,6 +130,7 @@ export default function ChatModal() {
                         className="w-9 h-9 bg-[#9b30a0] text-white rounded-full flex items-center justify-center hover:bg-[#7b2080] disabled:opacity-40 transition-colors shrink-0">
                         <Send size={16} />
                     </button>
+                    </div>
                 </form>
             </div>
         </div>

@@ -17,6 +17,7 @@ export function ChatProvider({ children }) {
     const [chatOpen, setChatOpen] = useState(false);
     const [messages, setMessages] = useState([]);
     const [productRef, setProductRef] = useState(null);
+    const [productSent, setProductSent] = useState(false);
 
     const wsRef = useRef(null);
     const joinedRef = useRef(false);
@@ -87,6 +88,7 @@ export function ChatProvider({ children }) {
         setChatOpen(false);
         setMessages([]);
         setProductRef(null);
+        setProductSent(false);
         joinedRef.current = false;
         chatOpenRef.current = false;
     }, []);
@@ -118,50 +120,47 @@ export function ChatProvider({ children }) {
         setChatOpen(false);
         setMessages([]);
         setProductRef(null);
+        setProductSent(false);
     }, []);
 
     const sendMessage = useCallback((content) => {
         const ws = wsRef.current;
         if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
-        ws.send(JSON.stringify({
+        const payload = {
             type: 'CHAT',
             sender: getEmailFromToken(),
             recipient: 'admin',
             content
-        }));
-    }, []);
+        };
 
-    const sendProductInquiry = useCallback((product) => {
-        const ws = wsRef.current;
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        // Attach product data to first message only
+        if (productRef && !productSent) {
+            payload.productName = productRef.title;
+            payload.productImage = productRef.image;
+            payload.productPrice = productRef.price;
+            payload.productSlug = productRef.slug;
+            payload.variantDetails = productRef.variantDetails || '';
+            setProductSent(true);
+        }
 
-        ws.send(JSON.stringify({
-            type: 'CHAT',
-            sender: getEmailFromToken(),
-            recipient: 'admin',
-            content: `Consulta sobre: ${product.title}`,
-            productName: product.title,
-            productImage: product.image,
-            productPrice: product.price,
-            productSlug: product.slug,
-            variantDetails: product.variantDetails || ''
-        }));
-    }, []);
+        ws.send(JSON.stringify(payload));
+    }, [productRef, productSent]);
 
     // High-level: open chat from product page
     const openProductChat = useCallback(async (product, displayName) => {
         setProductRef(product);
+        setProductSent(false);
         try {
             await connect(displayName);
+            // Wait for server to save user from JOIN before sending JOIN_CHAT
+            await new Promise(r => setTimeout(r, 600));
             joinChat();
             setChatOpen(true);
-            // Small delay to ensure JOIN_CHAT is processed before sending product message
-            setTimeout(() => sendProductInquiry(product), 300);
         } catch (e) {
             console.error('Failed to open chat:', e);
         }
-    }, [connect, joinChat, sendProductInquiry]);
+    }, [connect, joinChat]);
 
     const closeChat = useCallback(() => {
         leaveChat();
@@ -170,7 +169,7 @@ export function ChatProvider({ children }) {
 
     return (
         <ChatContext.Provider value={{
-            connected, chatOpen, messages, productRef,
+            connected, chatOpen, messages, productRef, productSent,
             openProductChat, closeChat, sendMessage, getEmailFromToken
         }}>
             {children}
