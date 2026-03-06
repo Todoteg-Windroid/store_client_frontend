@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, useRef, useCallback } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { getAccessToken, isTokenExpired } from '../services/api';
+import { useAuth } from './AuthContext';
 
 const ChatContext = createContext(null);
 
@@ -13,111 +14,128 @@ const getEmailFromToken = () => {
 };
 
 export function ChatProvider({ children }) {
+    const { isAuthenticated, user } = useAuth();
+
     const [connected, setConnected] = useState(false);
     const [chatOpen, setChatOpen] = useState(false);
     const [messages, setMessages] = useState([]);
     const [productRef, setProductRef] = useState(null);
     const [productSent, setProductSent] = useState(false);
+    const [hasContacted, setHasContacted] = useState(
+        () => localStorage.getItem('chat_has_contacted') === 'true'
+    );
 
     const wsRef = useRef(null);
     const joinedRef = useRef(false);
-    const chatOpenRef = useRef(false);
+    const chatJoinedRef = useRef(false);
+    const reconnectTimer = useRef(null);
+    const displayNameRef = useRef('Cliente');
+    const pendingActionRef = useRef(null);
 
-    const handleMessage = useCallback((event) => {
-        try {
-            const data = JSON.parse(event.data);
-            if (data.type === 'CHAT') {
-                setMessages(prev => {
-                    const exists = prev.some(m => m.id && m.id === data.id);
-                    if (exists) return prev.map(m => m.id === data.id ? data : m);
-                    return [...prev, data];
-                });
+    useEffect(() => {
+        if (user?.name) displayNameRef.current = user.name;
+    }, [user?.name]);
+
+    // Stable WS connect function (uses refs only, no state deps)
+    const connectWs = useCallback(() => {
+        if (wsRef.current?.readyState === WebSocket.OPEN ||
+            wsRef.current?.readyState === WebSocket.CONNECTING) return;
+
+        const token = getAccessToken();
+        if (!token || isTokenExpired(token)) return;
+
+        const ws = new WebSocket(`${CHAT_WS_URL}?token=${token}`);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+            setConnected(true);
+            ws.send(JSON.stringify({ type: 'JOIN', username: displayNameRef.current }));
+            joinedRef.current = true;
+            // Execute pending action (e.g. joinChat queued before WS was ready)
+            if (pendingActionRef.current) {
+                const action = pendingActionRef.current;
+                pendingActionRef.current = null;
+                setTimeout(action, 300);
             }
-        } catch (e) {
-            console.warn('Chat: failed to parse message', e);
-        }
-    }, []);
+        };
 
-    const connect = useCallback((displayName) => {
-        return new Promise((resolve, reject) => {
-            if (wsRef.current?.readyState === WebSocket.OPEN) {
-                resolve();
-                return;
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.type === 'CHAT') {
+                    setMessages(prev => {
+                        const exists = prev.some(m => m.id && m.id === data.id);
+                        if (exists) return prev.map(m => m.id === data.id ? data : m);
+                        return [...prev, data];
+                    });
+                }
+            } catch (e) {
+                console.warn('Chat: failed to parse message', e);
             }
+        };
 
-            const token = getAccessToken();
-            if (!token || isTokenExpired(token)) {
-                reject(new Error('No valid token'));
-                return;
-            }
-
-            const ws = new WebSocket(`${CHAT_WS_URL}?token=${token}`);
-            wsRef.current = ws;
-
-            ws.onopen = () => {
-                setConnected(true);
-                ws.send(JSON.stringify({
-                    type: 'JOIN',
-                    username: displayName || 'Cliente'
-                }));
-                joinedRef.current = true;
-                resolve();
-            };
-
-            ws.onmessage = handleMessage;
-            ws.onerror = () => { ws.close(); reject(new Error('WS error')); };
-            ws.onclose = () => {
-                setConnected(false);
-                wsRef.current = null;
-                joinedRef.current = false;
-                // If chat was open, keep it open so user sees disconnect state
-            };
-        });
-    }, [handleMessage]);
-
-    const disconnect = useCallback(() => {
-        const ws = wsRef.current;
-        if (ws) {
-            if (joinedRef.current) {
-                ws.send(JSON.stringify({ type: 'LEAVE', sender: getEmailFromToken() }));
-            }
-            ws.onclose = null;
-            ws.close();
+        ws.onerror = () => ws.close();
+        ws.onclose = () => {
+            setConnected(false);
             wsRef.current = null;
-        }
-        setConnected(false);
-        setChatOpen(false);
-        setMessages([]);
-        setProductRef(null);
-        setProductSent(false);
-        joinedRef.current = false;
-        chatOpenRef.current = false;
+            joinedRef.current = false;
+            chatJoinedRef.current = false;
+            // Auto-reconnect if still authenticated
+            if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
+            reconnectTimer.current = setTimeout(() => {
+                const t = getAccessToken();
+                if (t && !isTokenExpired(t)) connectWs();
+            }, 3000);
+        };
     }, []);
+
+    // Connect eagerly when authenticated
+    useEffect(() => {
+        if (!isAuthenticated || !user) return;
+        displayNameRef.current = user.name || 'Cliente';
+        connectWs();
+
+        return () => {
+            if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
+            reconnectTimer.current = null;
+            const ws = wsRef.current;
+            if (ws) {
+                ws.onclose = null;
+                if (joinedRef.current) {
+                    try { ws.send(JSON.stringify({ type: 'LEAVE', sender: getEmailFromToken() })); } catch {}
+                }
+                ws.close();
+                wsRef.current = null;
+            }
+            setConnected(false);
+            joinedRef.current = false;
+            chatJoinedRef.current = false;
+        };
+    }, [isAuthenticated, user?.id, connectWs]);
 
     const joinChat = useCallback(() => {
         const ws = wsRef.current;
         if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
         setMessages([]);
-        chatOpenRef.current = true;
-
+        chatJoinedRef.current = true;
         ws.send(JSON.stringify({
             type: 'JOIN_CHAT',
             sender: getEmailFromToken(),
-            recipient: 'admin' // backend forces actual admin email
+            recipient: 'admin'
         }));
     }, []);
 
     const leaveChat = useCallback(() => {
         const ws = wsRef.current;
-        if (ws?.readyState === WebSocket.OPEN && chatOpenRef.current) {
+        if (ws?.readyState === WebSocket.OPEN && chatJoinedRef.current) {
             ws.send(JSON.stringify({
                 type: 'LEAVE_CHAT',
                 sender: getEmailFromToken(),
                 recipient: 'admin'
             }));
         }
-        chatOpenRef.current = false;
+        chatJoinedRef.current = false;
         setChatOpen(false);
         setMessages([]);
         setProductRef(null);
@@ -135,7 +153,6 @@ export function ChatProvider({ children }) {
             content
         };
 
-        // Attach product data to first message only
         if (productRef && !productSent) {
             payload.productName = productRef.title;
             payload.productImage = productRef.image;
@@ -146,32 +163,45 @@ export function ChatProvider({ children }) {
         }
 
         ws.send(JSON.stringify(payload));
-    }, [productRef, productSent]);
 
-    // High-level: open chat from product page
-    const openProductChat = useCallback(async (product, displayName) => {
+        if (!hasContacted) {
+            setHasContacted(true);
+            localStorage.setItem('chat_has_contacted', 'true');
+        }
+    }, [productRef, productSent, hasContacted]);
+
+    // Open chat from product page (instant — WS already connected)
+    const openProductChat = useCallback((product) => {
         setProductRef(product);
         setProductSent(false);
-        try {
-            await connect(displayName);
-            // Wait for server to save user from JOIN before sending JOIN_CHAT
-            await new Promise(r => setTimeout(r, 600));
+        setChatOpen(true);
+        if (wsRef.current?.readyState === WebSocket.OPEN && joinedRef.current) {
             joinChat();
-            setChatOpen(true);
-        } catch (e) {
-            console.error('Failed to open chat:', e);
+        } else {
+            pendingActionRef.current = joinChat;
         }
-    }, [connect, joinChat]);
+    }, [joinChat]);
+
+    // Open chat from widget (no product reference)
+    const openChat = useCallback(() => {
+        setProductRef(null);
+        setProductSent(false);
+        setChatOpen(true);
+        if (wsRef.current?.readyState === WebSocket.OPEN && joinedRef.current) {
+            joinChat();
+        } else {
+            pendingActionRef.current = joinChat;
+        }
+    }, [joinChat]);
 
     const closeChat = useCallback(() => {
         leaveChat();
-        disconnect();
-    }, [leaveChat, disconnect]);
+    }, [leaveChat]);
 
     return (
         <ChatContext.Provider value={{
-            connected, chatOpen, messages, productRef, productSent,
-            openProductChat, closeChat, sendMessage, getEmailFromToken
+            connected, chatOpen, messages, productRef, productSent, hasContacted,
+            openProductChat, openChat, closeChat, sendMessage, getEmailFromToken
         }}>
             {children}
         </ChatContext.Provider>

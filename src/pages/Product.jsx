@@ -526,7 +526,7 @@ export default function Product() {
                                         price: currentVariant?.price || product.price,
                                         slug: product.slug,
                                         variantDetails
-                                    }, user?.name || 'Cliente');
+                                    });
                                 }}
                                 className="w-full h-11 bg-white text-[#9b30a0] border-2 border-[#9b30a0] font-medium rounded-lg hover:bg-[#fdf5ff] transition flex items-center justify-center gap-2 shadow-sm">
                                 <i className="fa-solid fa-headset"></i> Consultar al vendedor
