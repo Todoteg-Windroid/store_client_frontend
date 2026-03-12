@@ -346,6 +346,7 @@ export default function Product() {
                         <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">{product.title || product.name}</h2>
 
                         {/* Availability */}
+                        {product?.type !== 'service' && (
                         <div className="mb-3">
                             {displayStock != null && displayStock <= 0 ? (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger bg-danger-light px-2.5 py-1 rounded">
@@ -361,6 +362,7 @@ export default function Product() {
                                 </span>
                             )}
                         </div>
+                        )}
 
                         {/* Price */}
                         <div className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
@@ -464,7 +466,7 @@ export default function Product() {
 
                         {/* Actions */}
                         <div className="mt-6 flex flex-col gap-2">
-                            {displayStock != null && displayStock <= 0 ? (
+                            {product?.type !== 'service' && displayStock != null && displayStock <= 0 ? (
                                 <span className="flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-semibold px-6 py-3 rounded text-sm">
                                     <i className="fa-solid fa-ban"></i> Producto agotado
                                 </span>
@@ -472,6 +474,7 @@ export default function Product() {
                                 <>
                                     <div className="flex flex-col sm:flex-row gap-2 items-stretch">
                                         {/* Qty selector */}
+                                        {product?.type !== 'service' && (
                                         <div className="flex border border-gray-200 dark:border-gray-600 rounded overflow-hidden h-11 shrink-0">
                                             <button onClick={() => setQty(q => Math.max(1, q - 1))}
                                                 className="h-full w-10 text-lg flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition dark:text-gray-200">−</button>
@@ -480,14 +483,15 @@ export default function Product() {
                                                 className={`h-full w-10 text-lg flex items-center justify-center cursor-pointer transition dark:text-gray-200 ${availableStock != null && qty >= availableStock ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}`}
                                                 disabled={availableStock != null && qty >= availableStock}>+</button>
                                         </div>
+                                        )}
 
                                         <div className="flex gap-2 flex-1 h-11">
                                             <button onClick={handleAddToCart}
                                                 disabled={availableStock != null && (qty + cartQty) > availableStock}
                                                 className={`flex-1 border border-primary text-primary text-sm font-medium rounded hover:bg-primary-50 dark:hover:bg-primary/20 transition flex items-center justify-center gap-2 ${availableStock != null && (qty + cartQty) > availableStock ? 'opacity-50 cursor-not-allowed' : ''}`}>
                                                 <i className="fa-solid fa-cart-plus"></i>
-                                                <span className="hidden xl:inline">Al carrito</span>
-                                                <span className="xl:hidden">Agregar</span>
+                                                <span className="hidden xl:inline">{product?.type === 'service' ? 'Contratar' : 'Al carrito'}</span>
+                                                <span className="xl:hidden">{product?.type === 'service' ? 'Contratar' : 'Agregar'}</span>
                                             </button>
 
                                             <button onClick={() => { handleAddToCart(); navigate('/checkout'); }}

@@ -79,12 +79,12 @@ export default function ProductCard({ product }) {
                 <img
                     src={image}
                     alt={name}
-                    className={`w-full h-56 object-cover ${outOfStock ? 'opacity-50 grayscale' : ''}`}
+                    className={`w-full h-56 object-cover ${product.type !== 'service' && outOfStock ? 'opacity-50 grayscale' : ''}`}
                     onError={(e) => { e.target.onerror = null; e.target.src = '/assets/images/products/product1.jpg'; }}
                 />
 
                 {/* Out of stock overlay */}
-                {outOfStock && (
+                {product.type !== 'service' && outOfStock && (
                     <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                         <span className="bg-danger text-white font-semibold text-xs px-3 py-1.5 rounded">
                             Agotado
@@ -93,7 +93,7 @@ export default function ProductCard({ product }) {
                 )}
 
                 {/* Hover actions */}
-                {!outOfStock && (
+                {(product.type === 'service' || !outOfStock) && (
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         <Link
                             to={`/product/${slug}`}
@@ -128,7 +128,7 @@ export default function ProductCard({ product }) {
                         <i className="fa-solid fa-cart-shopping text-[9px]"></i> {cartQty}
                     </span>
                 )}
-                {lowStock && !outOfStock && (
+                {product.type !== 'service' && lowStock && !outOfStock && (
                     <span className="absolute bottom-2 left-2 bg-warning text-white text-[10px] font-semibold px-2 py-0.5 rounded animate-pulse">
                         ¡Últimas {stock} unidades!
                     </span>
@@ -144,10 +144,17 @@ export default function ProductCard({ product }) {
                 <div className="flex items-center justify-between mt-auto">
                     <p className="text-base font-bold text-gray-900 dark:text-gray-100">COP {Number(price).toLocaleString()}</p>
 
-                    {outOfStock ? (
+                    {product.type !== 'service' && outOfStock ? (
                         <span className="text-xs text-danger font-semibold bg-danger-light px-2 py-1 rounded">
                             Sin stock
                         </span>
+                    ) : product.type === 'service' ? (
+                        <button
+                            onClick={handleAddToCart}
+                            className="flex items-center gap-1 bg-primary text-white text-xs px-3 py-1.5 rounded hover:bg-primary-600 transition active:scale-95">
+                            <i className="fa-solid fa-cart-shopping text-[10px]"></i>
+                            <span>Contratar</span>
+                        </button>
                     ) : product.hasVariants ? (
                         <Link
                             to={`/product/${slug}`}

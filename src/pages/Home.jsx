@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import ProductCard from '../components/ProductCard';
 import VideoReelsSection from '../components/VideoReelsSection';
+import EditorialBannersSection from '../components/EditorialBannersSection';
 import productService from '../services/productService';
 
 const SLIDES = [
@@ -230,6 +231,8 @@ export default function Home() {
                     </div>
                 </div>
             </div>
+
+            <EditorialBannersSection />
 
             {/* Categories */}
             <div className="container py-10">
