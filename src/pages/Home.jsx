@@ -12,7 +12,6 @@ const SLIDES = [
         title: 'Las mejores\ncolecciones\npara vos',
         sub: 'Encontrá todo lo que necesitás con los mejores precios y envío a todo el país.',
         cta: 'Comprar Ahora',
-        accent: 'from-primary/80 via-primary/40 to-transparent',
         tag: null,
     },
     {
@@ -21,7 +20,6 @@ const SLIDES = [
         title: 'Precios que\nno podés\ndejar pasar',
         sub: 'Descuentos exclusivos en miles de productos. Solo por tiempo limitado.',
         cta: 'Ver Ofertas',
-        accent: 'from-gray-900/85 via-gray-900/40 to-transparent',
         tag: null,
     },
     {
@@ -30,7 +28,6 @@ const SLIDES = [
         title: 'Comprá desde\ncasa con total\nconfianza',
         sub: 'Envíos a todo el país. Devolución sin preguntas en 30 días.',
         cta: 'Explorar Tienda',
-        accent: 'from-primary-700/80 via-primary-700/35 to-transparent',
         tag: null,
     },
 ];
@@ -79,20 +76,8 @@ function HeroCarousel() {
                 />
             ))}
 
-            {/* Gradient overlay */}
-            <div
-                className={`absolute inset-0 bg-gradient-to-r ${slide.accent} z-10 transition-all duration-700`}
-            />
-
-            {/* Diagonal decorative accent stripe */}
-            <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden">
-                <div
-                    className="absolute -left-8 top-0 bottom-0 w-2/3 opacity-10"
-                    style={{
-                        background: 'repeating-linear-gradient(110deg, white 0px, white 1px, transparent 1px, transparent 28px)',
-                    }}
-                />
-            </div>
+            {/* Dark overlay */}
+            <div className="absolute inset-0 bg-black/50 z-10" />
 
             {/* Content */}
             <div className="relative z-20 h-full flex items-center">
@@ -208,11 +193,11 @@ export default function Home() {
     const defaultImg = '/assets/images/category/category-1.jpg';
 
     return (
-        <div className="bg-gray-50 dark:bg-gray-900">
+        <div className="bg-white dark:bg-gray-900">
             <HeroCarousel />
 
             {/* Features */}
-            <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+            <div className="bg-primary dark:bg-gray-800">
                 <div className="container py-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {[
@@ -220,11 +205,11 @@ export default function Home() {
                             { img: '/assets/images/icons/money-back.svg', title: 'Reembolso', sub: '30 días de devolución de dinero' },
                             { img: '/assets/images/icons/service-hours.svg', title: 'Soporte 24/7', sub: 'Atención al cliente' },
                         ].map((f, i) => (
-                            <div key={i} className="flex items-center gap-4 px-4 py-4 rounded border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-                                <img src={f.img} alt={f.title} className="w-10 h-10 object-contain flex-shrink-0 dark:invert dark:opacity-80" />
+                            <div key={i} className="flex items-center gap-4 px-4 py-4">
+                                <img src={f.img} alt={f.title} className="w-10 h-10 object-contain flex-shrink-0 invert" />
                                 <div>
-                                    <h4 className="font-semibold text-sm text-gray-800 dark:text-gray-100">{f.title}</h4>
-                                    {f.sub && <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">{f.sub}</p>}
+                                    <h4 className="font-semibold text-sm text-white">{f.title}</h4>
+                                    {f.sub && <p className="text-white/75 text-xs mt-0.5">{f.sub}</p>}
                                 </div>
                             </div>
                         ))}
@@ -235,32 +220,35 @@ export default function Home() {
             <EditorialBannersSection />
 
             {/* Categories */}
-            <div className="container py-10">
-                <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">Comprar por categoría</h2>
-                {tags.length > 0 ? (
-                    <div className="grid grid-cols-3 gap-3">
-                        {tags.map((tag) => (
-                            <div key={tag.id} className="relative rounded overflow-hidden group">
-                                <img
-                                    src={tag.imageURL || defaultImg}
-                                    alt={tag.name}
-                                    className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
-                                    onError={(e) => { e.target.onerror = null; e.target.src = defaultImg; }}
-                                />
-                                <Link
-                                    to={`/shop?categories=${encodeURIComponent(tag.name)}`}
-                                    className="absolute inset-0 bg-black/40 hover:bg-black/55 flex items-end p-3 text-sm text-white font-semibold transition capitalize">
-                                    {tag.name}
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <div className="flex justify-center py-12">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    </div>
-                )}
-            </div>
+            <section className="bg-gray-50 dark:bg-gray-800 py-16">
+                <div className="container">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">Comprar por categoría</h2>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-8">Explorá nuestra selección de productos por categoría</p>
+                    {tags.length > 0 ? (
+                        <div className="grid grid-cols-3 gap-3">
+                            {tags.map((tag) => (
+                                <div key={tag.id} className="relative rounded overflow-hidden group">
+                                    <img
+                                        src={tag.imageURL || defaultImg}
+                                        alt={tag.name}
+                                        className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                                        onError={(e) => { e.target.onerror = null; e.target.src = defaultImg; }}
+                                    />
+                                    <Link
+                                        to={`/shop?categories=${encodeURIComponent(tag.name)}`}
+                                        className="absolute inset-0 bg-black/40 hover:bg-black/55 flex items-end p-3 text-sm text-white font-semibold transition capitalize">
+                                        {tag.name}
+                                    </Link>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="flex justify-center py-12">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                        </div>
+                    )}
+                </div>
+            </section>
 
             <VideoReelsSection />
         </div>

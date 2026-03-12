@@ -34,7 +34,7 @@ export default function VideoReelCard({ video, onVideoClick }) {
     const isDirect = parsed?.platform === 'direct';
 
     return (
-        <div className="w-[280px] md:w-[300px] flex-shrink-0 snap-start">
+        <div className="w-[280px] md:w-[300px] flex-shrink-0 snap-start relative z-0">
             <div
                 className="relative aspect-[9/16] rounded-2xl overflow-hidden bg-gray-900 group cursor-pointer shadow-lg hover:shadow-2xl transition-shadow"
                 onClick={onVideoClick}

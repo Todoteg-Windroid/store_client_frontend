@@ -167,7 +167,7 @@ export default function Header() {
                 </div>
             </header>
 
-            <nav className="bg-primary dark:bg-primary-700">
+            <nav className="bg-primary dark:bg-gray-900 dark:border-b dark:border-gray-700">
                 <div className="container">
                     <div className="flex items-center justify-between py-2.5 text-sm">
                         <div className="flex items-center space-x-6 capitalize">

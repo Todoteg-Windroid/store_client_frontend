@@ -54,13 +54,13 @@ export default function VideoReelsSection() {
     return (
         <section className="py-16 bg-white dark:bg-gray-900 relative overflow-hidden">
             <div className="container mx-auto px-6">
-                <div className="mb-10 flex items-end justify-between">
+                <div className="mb-8 flex items-end justify-between">
                     <div>
-                        <h2 className="text-4xl md:text-5xl font-medium text-gray-800 dark:text-gray-100">
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
                             Destacados en <span className="text-primary">videos</span>
                         </h2>
-                        <p className="text-gray-500 dark:text-gray-400 mt-2">
-                            Mira lo que nuestros clientes están compartiendo
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                            Mirá lo que nuestros clientes están compartiendo
                         </p>
                     </div>
                     {hasMore && (
@@ -79,7 +79,7 @@ export default function VideoReelsSection() {
                     {canScrollLeft && (
                         <button
                             onClick={() => scroll('left')}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full shadow-xl flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all hover:scale-110"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 z-30 w-12 h-12 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full shadow-xl flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all hover:scale-110 pointer-events-auto"
                         >
                             <ChevronLeft size={24} className="text-gray-700 dark:text-gray-200" />
                         </button>
@@ -88,7 +88,7 @@ export default function VideoReelsSection() {
                     {canScrollRight && (
                         <button
                             onClick={() => scroll('right')}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full shadow-xl flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all hover:scale-110"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 z-30 w-12 h-12 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full shadow-xl flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all hover:scale-110 pointer-events-auto"
                         >
                             <ChevronRight size={24} className="text-gray-700 dark:text-gray-200" />
                         </button>

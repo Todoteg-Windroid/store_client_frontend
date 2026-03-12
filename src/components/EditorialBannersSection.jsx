@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import bannerService from '../services/bannerService';
 
 // Layout slots: banners ordered by position fill these slots in order
@@ -89,9 +91,23 @@ export default function EditorialBannersSection() {
     const slots = banners.slice(0, 5);
 
     return (
-        <section className="py-10 bg-white dark:bg-gray-950">
+        <section className="py-16 bg-white dark:bg-gray-900">
             <div className="container mx-auto px-4 lg:px-6">
 
+                {/* Header */}
+                <div className="mb-8 flex items-end justify-between">
+                    <div>
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Selección editorial</h2>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Piezas destacadas, curadas para vos</p>
+                    </div>
+                    <Link
+                        to="/banners"
+                        className="hidden md:flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-600 transition shrink-0"
+                    >
+                        Ver todos
+                        <ChevronRight size={16} />
+                    </Link>
+                </div>
                 {/* Mobile: simple stack */}
                 <div className="flex flex-col gap-3 lg:hidden">
                     {slots.map((banner, i) => {
