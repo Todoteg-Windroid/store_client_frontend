@@ -9,68 +9,80 @@ export default function Cart() {
     const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
     return (
-        <div className="bg-[#F7E6FE]">
+        <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
             <Breadcrumb items={[
-                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-[#610361]' },
+                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-primary' },
                 { label: 'Carrito' },
             ]} />
             <div className="container py-8">
-                <h2 className="text-3xl font-bold text-[#610361] font-winkySans mb-6">
+                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6">
                     <i className="fa-solid fa-cart-shopping mr-2"></i>Mi Carrito
                 </h2>
                 {cart.length === 0 ? (
-                    <div className="bg-white rounded-xl shadow p-12 text-center">
-                        <i className="fa-solid fa-cart-shopping text-6xl text-gray-300 mb-4"></i>
-                        <h3 className="text-xl text-gray-600 font-winkySans">Tu carrito está vacío</h3>
-                        <Link to="/shop" className="mt-6 inline-block px-8 py-3 bg-[#610361] text-white rounded-lg hover:bg-[#500250] transition font-winkySans">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 p-12 text-center">
+                        <i className="fa-solid fa-cart-shopping text-5xl text-gray-200 dark:text-gray-600 mb-4 block"></i>
+                        <h3 className="text-lg text-gray-500 dark:text-gray-400">Tu carrito está vacío</h3>
+                        <Link to="/shop" className="mt-6 inline-block px-6 py-2.5 bg-primary text-white text-sm rounded hover:bg-primary-600 transition">
                             Explorar Productos
                         </Link>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-white rounded-xl shadow overflow-hidden">
+                        <div className="md:col-span-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
                             {cart.map((item, index) => (
-                                <div key={item.cartItemId || item.id || index} className="flex items-center gap-4 p-4 border-b border-gray-100 hover:bg-[#fdf5ff] transition">
-                                    <img src={item.image || '/assets/images/products/product1.jpg'} alt={item.name}
-                                        className="w-20 h-20 rounded-lg object-cover"
-                                        onError={(e) => { e.target.onerror = null; e.target.src = '/assets/images/products/product1.jpg'; }} />
-                                    <div className="flex-1">
-                                        <Link to={`/product/${item.slug}`} className="text-[#610361] font-medium hover:underline font-winkySans">{item.name}</Link>
-                                        {item.variantDetails && <p className="text-xs text-gray-400 font-winkySans mt-0.5">{item.variantDetails}</p>}
-                                        <p className="text-gray-500 text-sm font-winkySans">COP {item.price}</p>
+                                <div key={item.cartItemId || item.id || index} className="flex items-center gap-4 p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                                    <img
+                                        src={item.image || '/assets/images/products/product1.jpg'}
+                                        alt={item.name}
+                                        className="w-16 h-16 rounded object-cover flex-shrink-0"
+                                        onError={(e) => { e.target.onerror = null; e.target.src = '/assets/images/products/product1.jpg'; }}
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                        <Link to={`/product/${item.slug}`} className="text-sm font-medium text-gray-800 dark:text-gray-100 hover:text-primary truncate block">{item.name}</Link>
+                                        {item.variantDetails && <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{item.variantDetails}</p>}
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">COP {Number(item.price).toLocaleString()}</p>
                                     </div>
-                                    <div className="flex items-center border border-[#e6affc] rounded-lg divide-x divide-[#e6affc]">
-                                        <button onClick={() => updateQty(item, -1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:text-[#610361]">−</button>
-                                        <span className="w-8 h-8 flex items-center justify-center text-sm">{item.quantity}</span>
-                                        <button onClick={() => updateQty(item, 1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:text-[#610361]">+</button>
+                                    <div className="flex items-center border border-gray-200 dark:border-gray-600 rounded overflow-hidden">
+                                        <button onClick={() => updateQty(item, -1)} className="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-sm">−</button>
+                                        <span className="w-8 h-8 flex items-center justify-center text-sm border-x border-gray-200 dark:border-gray-600 dark:text-gray-100">{item.quantity}</span>
+                                        <button
+                                            onClick={() => updateQty(item, 1)}
+                                            disabled={item.stock != null && item.quantity >= item.stock}
+                                            title={item.stock != null && item.quantity >= item.stock ? `Stock máximo: ${item.stock}` : undefined}
+                                            className="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent dark:disabled:hover:bg-transparent">+</button>
                                     </div>
-                                    <span className="font-semibold text-gray-800 min-w-[90px] text-right font-winkySans">COP {item.price * item.quantity}</span>
-                                    <button onClick={() => removeItem(item)} className="text-red-400 hover:text-red-600 p-2"><i className="fa-solid fa-trash"></i></button>
+                                    <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm min-w-[90px] text-right">COP {(item.price * item.quantity).toLocaleString()}</span>
+                                    <button onClick={() => removeItem(item)} className="text-gray-300 dark:text-gray-600 hover:text-danger transition p-1">
+                                        <i className="fa-solid fa-trash text-sm"></i>
+                                    </button>
                                 </div>
                             ))}
                         </div>
-                        <div className="bg-white rounded-xl shadow p-6 h-fit">
-                            <h3 className="text-lg font-bold text-[#610361] mb-4 font-winkySans">Resumen del Pedido</h3>
-                            <div className="space-y-3 border-b border-gray-200 pb-4">
-                                <div className="flex justify-between text-gray-600 font-winkySans">
-                                    <span>Subtotal ({cart.reduce((s, i) => s + i.quantity, 0)} items)</span>
-                                    <span>COP {total}</span>
+
+                        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 p-5 h-fit">
+                            <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 mb-4">Resumen del Pedido</h3>
+                            <div className="space-y-2 border-b border-gray-100 dark:border-gray-700 pb-4 text-sm">
+                                <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                                    <span>Subtotal ({cart.reduce((s, i) => s + i.quantity, 0)} ítems)</span>
+                                    <span>COP {total.toLocaleString()}</span>
                                 </div>
-                                <div className="flex justify-between text-gray-600 font-winkySans">
+                                <div className="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Envío</span>
-                                    <span className="text-green-600">Gratis</span>
+                                    <span className="text-success font-medium">Gratis</span>
                                 </div>
                             </div>
-                            <div className="flex justify-between mt-4 text-xl font-bold text-[#610361] font-winkySans">
+                            <div className="flex justify-between mt-4 font-bold text-gray-800 dark:text-gray-100">
                                 <span>Total</span>
-                                <span>COP {total}</span>
+                                <span>COP {total.toLocaleString()}</span>
                             </div>
-                            <button onClick={() => navigate('/checkout')}
-                                className="w-full mt-6 py-3 bg-[#610361] text-white rounded-lg hover:bg-[#500250] transition font-semibold font-winkySans">
+                            <button
+                                onClick={() => navigate('/checkout')}
+                                className="w-full mt-5 py-2.5 bg-primary text-white rounded text-sm font-semibold hover:bg-primary-600 transition">
                                 Proceder al Pago
                             </button>
-                            <button onClick={clearCart}
-                                className="w-full mt-2 py-2 text-red-500 hover:bg-red-50 rounded-lg transition text-sm font-winkySans">
+                            <button
+                                onClick={clearCart}
+                                className="w-full mt-2 py-2 text-danger hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition text-xs">
                                 Vaciar Carrito
                             </button>
                         </div>

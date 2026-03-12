@@ -3,9 +3,9 @@ import Breadcrumb from '../components/Breadcrumb';
 
 export default function Contact() {
     return (
-        <div className="bg-[#F7E6FE]">
+        <div className="bg-gray-50 dark:bg-gray-900">
             <Breadcrumb items={[
-                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-[#610361]' },
+                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-primary' },
                 { label: 'Contacto' },
             ]} />
             <ContactForm />

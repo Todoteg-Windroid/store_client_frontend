@@ -31,17 +31,17 @@ export default function ChatModal() {
             <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden"
                  style={{ height: 'min(560px, 85vh)' }}>
                 {/* Header */}
-                <div className="bg-[#9b30a0] text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div className="bg-primary text-white px-4 py-3 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                         <i className="fa-solid fa-headset text-lg"></i>
                         <div className="min-w-0">
                             <p className="font-medium text-sm truncate">Consultar al vendedor</p>
                             {productRef && (
-                                <p className="text-xs text-purple-200 truncate">{productRef.title}</p>
+                                <p className="text-xs text-blue-200 truncate">{productRef.title}</p>
                             )}
                         </div>
                     </div>
-                    <button onClick={closeChat} className="hover:text-purple-200 transition-colors ml-2 shrink-0">
+                    <button onClick={closeChat} className="hover:text-blue-200 transition-colors ml-2 shrink-0">
                         <X size={20} />
                     </button>
                 </div>
@@ -62,12 +62,12 @@ export default function ChatModal() {
                                  className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                                 <div className={`max-w-[80%] rounded-2xl text-sm break-words
                                     ${isMine
-                                        ? 'bg-[#9b30a0] text-white rounded-br-sm'
+                                        ? 'bg-primary text-white rounded-br-sm'
                                         : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm shadow-sm'
                                     }`}>
                                     {/* Product card inside message */}
                                     {hasProduct && (
-                                        <div className={`flex gap-3 p-3 ${!isMine ? 'border-b border-gray-100' : 'border-b border-purple-400/30'}`}>
+                                        <div className={`flex gap-3 p-3 ${!isMine ? 'border-b border-gray-100' : 'border-b border-blue-400/30'}`}>
                                             {msg.productImage && (
                                                 <img src={msg.productImage} alt={msg.productName}
                                                      className="w-14 h-14 object-cover rounded-lg shrink-0" />
@@ -77,11 +77,11 @@ export default function ChatModal() {
                                                     {msg.productName}
                                                 </p>
                                                 {msg.variantDetails && (
-                                                    <p className={`text-[11px] ${isMine ? 'text-purple-200' : 'text-gray-500'}`}>
+                                                    <p className={`text-[11px] ${isMine ? 'text-blue-200' : 'text-gray-500'}`}>
                                                         {msg.variantDetails}
                                                     </p>
                                                 )}
-                                                <p className={`text-xs font-semibold mt-0.5 ${isMine ? 'text-purple-100' : 'text-[#9b30a0]'}`}>
+                                                <p className={`text-xs font-semibold mt-0.5 ${isMine ? 'text-blue-100' : 'text-primary'}`}>
                                                     COP {Number(msg.productPrice).toLocaleString('es-CO')}
                                                 </p>
                                             </div>
@@ -89,7 +89,7 @@ export default function ChatModal() {
                                     )}
                                     <p className="px-3 py-2">{msg.content}</p>
                                     {msg.date && (
-                                        <span className={`block text-[10px] px-3 pb-2 ${isMine ? 'text-purple-200' : 'text-gray-400'}`}>
+                                        <span className={`block text-[10px] px-3 pb-2 ${isMine ? 'text-blue-200' : 'text-gray-400'}`}>
                                             {new Date(msg.date).toLocaleString('es-CO', { hour: '2-digit', minute: '2-digit' })}
                                         </span>
                                     )}
@@ -104,7 +104,7 @@ export default function ChatModal() {
                 <form onSubmit={handleSend} className="border-t border-gray-200 bg-white shrink-0">
                     {/* Product context card (shown until first message sent) */}
                     {productRef && !productSent && (
-                        <div className="flex items-center gap-3 px-3 pt-2 pb-1 bg-purple-50 border-b border-purple-100">
+                        <div className="flex items-center gap-3 px-3 pt-2 pb-1 bg-primary-50 border-b border-blue-100">
                             {productRef.image && (
                                 <img src={productRef.image} alt={productRef.title}
                                      className="w-10 h-10 object-cover rounded-md shrink-0" />
@@ -115,7 +115,7 @@ export default function ChatModal() {
                                     <p className="text-[10px] text-gray-500">{productRef.variantDetails}</p>
                                 )}
                             </div>
-                            <span className="text-xs font-semibold text-[#9b30a0] shrink-0">
+                            <span className="text-xs font-semibold text-primary shrink-0">
                                 COP {Number(productRef.price).toLocaleString('es-CO')}
                             </span>
                         </div>
@@ -126,14 +126,14 @@ export default function ChatModal() {
                         value={input}
                         onChange={e => setInput(e.target.value)}
                         placeholder={connected ? "Escribe un mensaje..." : "Reconectando..."}
-                        className="flex-1 text-sm border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:border-[#9b30a0] transition-colors"
+                        className="flex-1 text-sm border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:border-primary transition-colors"
                         autoFocus
                         disabled={!connected}
                     />
                     <button
                         type="submit"
                         disabled={!input.trim() || !connected}
-                        className="w-9 h-9 bg-[#9b30a0] text-white rounded-full flex items-center justify-center hover:bg-[#7b2080] disabled:opacity-40 transition-colors shrink-0">
+                        className="w-9 h-9 bg-primary text-white rounded-full flex items-center justify-center hover:bg-primary-600 disabled:opacity-40 transition-colors shrink-0">
                         <Send size={16} />
                     </button>
                     </div>

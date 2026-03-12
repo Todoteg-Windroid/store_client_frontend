@@ -49,63 +49,65 @@ export default function Checkout() {
         }
     };
 
+    const fieldClass = "w-full px-3 py-2 mt-1 text-sm rounded border border-gray-200 bg-gray-50 text-gray-600";
+
     return (
-        <div className="bg-[#F7E6FE]">
+        <div className="bg-gray-50 min-h-screen">
             <Breadcrumb items={[
-                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-[#610361]' },
+                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-primary' },
                 { label: 'Carrito', path: '/cart' },
                 { label: 'Checkout' },
             ]} />
             <div className="container py-8">
-                <h2 className="text-3xl font-bold text-[#610361] font-winkySans mb-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-6">
                     <i className="fa-solid fa-credit-card mr-2"></i>Checkout
                 </h2>
-                {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
+                {error && <div className="mb-4 p-3 bg-red-50 border border-red-100 text-danger rounded text-sm">{error}</div>}
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="md:col-span-2 bg-white rounded-xl shadow p-6">
-                        <h3 className="text-lg font-bold text-[#610361] mb-4 font-winkySans">Información de Envío</h3>
+                    <div className="md:col-span-2 bg-white rounded-lg border border-gray-100 p-6">
+                        <h3 className="text-sm font-bold text-gray-700 mb-4">Información de Envío</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="text-sm text-gray-500 font-winkySans">Nombre</label>
-                                <input type="text" value={user?.name || ''} readOnly
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50" />
+                                <label className="text-xs text-gray-500 uppercase font-semibold tracking-wide">Nombre</label>
+                                <input type="text" value={user?.name || ''} readOnly className={fieldClass} />
                             </div>
                             <div>
-                                <label className="text-sm text-gray-500 font-winkySans">Email</label>
-                                <input type="text" value={user?.email || ''} readOnly
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50" />
+                                <label className="text-xs text-gray-500 uppercase font-semibold tracking-wide">Email</label>
+                                <input type="text" value={user?.email || ''} readOnly className={fieldClass} />
                             </div>
                             <div>
-                                <label className="text-sm text-gray-500 font-winkySans">Teléfono</label>
-                                <input type="text" value={user?.phoneNumber || ''} readOnly
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50" />
+                                <label className="text-xs text-gray-500 uppercase font-semibold tracking-wide">Teléfono</label>
+                                <input type="text" value={user?.phoneNumber || ''} readOnly className={fieldClass} />
                             </div>
                             <div>
-                                <label className="text-sm text-gray-500 font-winkySans">Dirección</label>
-                                <input type="text" value={user?.account?.address || ''} readOnly
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50" />
+                                <label className="text-xs text-gray-500 uppercase font-semibold tracking-wide">Dirección</label>
+                                <input type="text" value={user?.account?.address || ''} readOnly className={fieldClass} />
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white rounded-xl shadow p-6 h-fit">
-                        <h3 className="text-lg font-bold text-[#610361] mb-4 font-winkySans">Resumen</h3>
-                        <div className="space-y-3 border-b border-gray-200 pb-4">
+
+                    <div className="bg-white rounded-lg border border-gray-100 p-5 h-fit">
+                        <h3 className="text-sm font-bold text-gray-700 mb-4">Resumen</h3>
+                        <div className="space-y-2 border-b border-gray-100 pb-4 text-sm">
                             {cart.map(item => (
-                                <div key={item.variantId || item.id} className="flex justify-between text-sm text-gray-600 font-winkySans">
-                                    <span className="truncate mr-2">
+                                <div key={item.variantId || item.id} className="flex justify-between text-gray-600">
+                                    <span className="truncate mr-2 text-xs">
                                         {item.name} x{item.quantity}
-                                        {item.variantDetails && <span className="text-xs text-gray-400 ml-1">({item.variantDetails})</span>}
+                                        {item.variantDetails && <span className="text-gray-400 ml-1">({item.variantDetails})</span>}
                                     </span>
-                                    <span className="whitespace-nowrap">COP {item.price * item.quantity}</span>
+                                    <span className="whitespace-nowrap text-xs font-medium">COP {(item.price * item.quantity).toLocaleString()}</span>
                                 </div>
                             ))}
                         </div>
-                        <div className="flex justify-between mt-4 text-xl font-bold text-[#610361] font-winkySans">
+                        <div className="flex justify-between mt-4 font-bold text-gray-800 text-sm">
                             <span>Total</span>
-                            <span>COP {total}</span>
+                            <span>COP {total.toLocaleString()}</span>
                         </div>
-                        <button onClick={handlePlaceOrder} disabled={loading}
-                            className="w-full mt-6 py-3 bg-[#610361] text-white rounded-lg hover:bg-[#500250] transition font-semibold font-winkySans disabled:opacity-50">
+                        <button
+                            onClick={handlePlaceOrder}
+                            disabled={loading}
+                            className="w-full mt-5 py-2.5 bg-primary text-white rounded text-sm font-semibold hover:bg-primary-600 transition disabled:opacity-50">
                             {loading ? 'Procesando...' : 'Realizar Pedido'}
                         </button>
                     </div>

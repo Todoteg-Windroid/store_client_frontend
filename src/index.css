@@ -1,18 +1,10 @@
-/* @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"); */
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap");
 
 @import 'tailwindcss';
 @plugin "@tailwindcss/typography";
 @config '../tailwind.config.js';
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
@@ -36,12 +28,16 @@
 }
 
 @utility input-box {
-  @apply block w-full border border-gray-300 px-4 py-3 text-gray-600 text-sm rounded-sm placeholder-gray-400 focus:border-primary focus:ring-0;
+  @apply block w-full border border-gray-200 px-4 py-3 text-gray-700 text-sm rounded
+         placeholder-gray-400 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none;
 }
 
 @layer base {
   body {
-    @apply font-poppins;
+    @apply font-poppins bg-gray-50 text-gray-800;
+  }
+  .dark body {
+    @apply bg-gray-900 text-gray-100;
   }
   h1,
   h2,
@@ -49,34 +45,27 @@
   h4,
   h5,
   h6 {
-    @apply font-roboto;
+    @apply font-roboto text-gray-800;
+  }
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4,
+  .dark h5,
+  .dark h6 {
+    @apply text-gray-100;
   }
 }
 
-/* Ensure custom font utility classes for fonts that sometimes aren't generated
-   (Berkshire Swash, Original Surfer, Winky Sans). These match the class
-   names used in components (e.g. `font-winkySans`) so they apply immediately.
-*/
 @layer utilities {
-  .font-swash {
-    font-family: 'Berkshire Swash', serif;
-  }
-  .font-surfer {
-    font-family: 'Original Surfer', cursive;
-  }
-  .font-winkySans {
-    font-family: 'Winky Sans', sans-serif;
-  }
   @keyframes scaleIn {
     from { transform: scale(0.85); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+    to   { transform: scale(1);    opacity: 1; }
   }
 }
 
 @layer components {
-  /* Collapsible description box located outside the product columns */
   details.product-details {
-    /* full width on mobile, fixed width on md+, left-aligned */
     @apply w-full md:w-3/5 ml-0 bg-white rounded-lg shadow p-4 mt-35;
     max-height: 360px;
     overflow: auto;
@@ -88,14 +77,22 @@
   details.product-details summary {
     @apply list-none cursor-pointer flex items-center justify-between text-gray-800 font-medium;
   }
-  details.product-details .toggle-plus { @apply inline-block; }
+  details.product-details .toggle-plus  { @apply inline-block; }
   details.product-details .toggle-minus { @apply hidden; }
-  details.product-details[open] .toggle-plus { @apply hidden; }
+  details.product-details[open] .toggle-plus  { @apply hidden; }
   details.product-details[open] .toggle-minus { @apply inline-block; }
 
   /* Quill Content Styling */
+  .quill-content {
+    @apply overflow-x-hidden;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+  .quill-content * {
+    max-width: 100%;
+  }
   .quill-content h1 {
-    @apply text-3xl font-bold mb-4 mt-6 text-[#610361];
+    @apply text-3xl font-bold mb-4 mt-6 text-primary-700;
   }
   .quill-content h2 {
     @apply text-2xl font-bold mb-3 mt-5 text-gray-800;
@@ -116,12 +113,13 @@
     @apply mb-1;
   }
   .quill-content a {
-    @apply text-[#9b30a0] underline hover:text-[#610361];
+    @apply text-primary underline hover:text-primary-600;
   }
   .quill-content blockquote {
-    @apply border-l-4 border-[#9b30a0] pl-4 italic text-gray-600 my-4;
+    @apply border-l-4 border-primary-200 pl-4 italic text-gray-600 my-4;
   }
-  .quill-content strong, .quill-content b {
+  .quill-content strong,
+  .quill-content b {
     @apply font-bold text-gray-900;
   }
 }

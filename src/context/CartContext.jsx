@@ -82,7 +82,9 @@ export function CartProvider({ children }) {
     };
 
     const updateQty = async (cartItem, delta) => {
-        const newQty = Math.max(1, cartItem.quantity + delta);
+        const stock = cartItem.stock ?? Infinity;
+        const newQty = Math.min(stock, Math.max(1, cartItem.quantity + delta));
+        if (newQty === cartItem.quantity) return; // ya en el límite, no hacer nada
         if (isAuthenticated) {
             await cartService.updateQuantity(cartItem.cartItemId, newQty);
             await loadDbCart();

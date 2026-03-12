@@ -100,21 +100,21 @@ export default function VideoReelCard({ video, onVideoClick }) {
             {video.productTitle && (
                 <Link
                     to={`/product/${video.productSlug}`}
-                    className="flex items-start gap-3 mt-4 px-1 cursor-pointer hover:bg-gray-50 rounded-lg p-2 -mx-1 transition-colors"
+                    className="flex items-start gap-3 mt-4 px-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg p-2 -mx-1 transition-colors"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {video.productImage && (
                         <img
                             src={video.productImage}
                             alt={video.productTitle}
-                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 flex-shrink-0"
+                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 dark:border-gray-600 flex-shrink-0"
                         />
                     )}
                     <div className="min-w-0">
-                        <p className="text-lg font-extrabold text-gray-900">${video.productPrice}</p>
-                        <p className="text-sm text-gray-600 line-clamp-2 leading-tight">{video.productTitle}</p>
+                        <p className="text-lg font-extrabold text-gray-900 dark:text-gray-100">${video.productPrice}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 leading-tight">{video.productTitle}</p>
                     </div>
-                    <ArrowRight size={16} className="text-gray-400 flex-shrink-0 mt-1" />
+                    <ArrowRight size={16} className="text-gray-400 dark:text-gray-500 flex-shrink-0 mt-1" />
                 </Link>
             )}
         </div>

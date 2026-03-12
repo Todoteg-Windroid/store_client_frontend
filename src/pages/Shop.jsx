@@ -18,11 +18,16 @@ export default function Shop() {
     const [showOutOfStock, setShowOutOfStock] = useState(false);
     const [sortBy, setSortBy] = useState('');
 
+    // Scroll al top cuando se navega desde una categoría en Home
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }, []);
+
     useEffect(() => {
         productService.getAllTags().then(d => setTags(d || [])).catch(() => {});
     }, []);
 
-    // Sync URL → state (runs when URL or tags list changes)
+    // Sync URL → state
     useEffect(() => {
         if (tags.length === 0) return;
         const search = searchParams.get('search') || '';
@@ -37,7 +42,6 @@ export default function Shop() {
         }
     }, [searchParams, tags]);
 
-    // Load products whenever filters change
     useEffect(() => {
         loadProducts();
     }, [currentPage, searchQuery, selectedTagNames, sortBy]);
@@ -56,7 +60,6 @@ export default function Shop() {
         }
     };
 
-    // Sync state → URL
     const updateURL = (names, search) => {
         const params = {};
         if (names.length > 0) params.categories = names.join(',');
@@ -80,86 +83,119 @@ export default function Shop() {
         setShowOutOfStock(false);
     };
 
+    const hasActiveFilters = searchQuery || selectedTagNames.length > 0;
+    const hasOutOfStock = products.some(p => p.stock != null && p.stock <= 0);
+    const filtered = showOutOfStock ? products : products.filter(p => p.stock == null || p.stock > 0);
+
     return (
-        <div className="bg-[#F7E6FE]">
+        <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
             <Breadcrumb items={[
-                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-[#610361]' },
+                { label: 'Inicio', path: '/', icon: 'fa-solid fa-house text-primary' },
                 { label: 'Productos' }
             ]} />
-            <div className="container grid md:grid-cols-4 grid-cols-2 gap-6 pt-4 pb-16 items-start">
-                <Sidebar onFilterChange={handleFilterChange}
-                    selectedTags={selectedTagNames.map(n => tags.find(t => t.name === n)?.id).filter(Boolean)} />
+
+            <div className="container grid md:grid-cols-4 grid-cols-1 gap-6 pt-6 pb-16 items-start">
+                <Sidebar
+                    onFilterChange={handleFilterChange}
+                    selectedTags={selectedTagNames.map(n => tags.find(t => t.name === n)?.id).filter(Boolean)}
+                />
+
                 <div className="col-span-3">
-                    <div className="flex items-center mb-4 flex-wrap gap-2">
-                        <select onChange={(e) => setSortBy(e.target.value)} value={sortBy}
-                            className="w-60 text-sm text-[#610361] py-3 px-4 border-[#e6affc] bg-[#f3d5ff] shadow-sm rounded-lg font-winkySans focus:ring-[#9b30a0] focus:border-[#9b30a0]">
-                            <option value="">Configuración predeterminada</option>
+                    {/* Toolbar */}
+                    <div className="flex items-center flex-wrap gap-2 mb-5">
+                        <select
+                            onChange={(e) => setSortBy(e.target.value)}
+                            value={sortBy}
+                            className="text-sm text-gray-700 dark:text-gray-200 py-2 px-3 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none">
+                            <option value="">Ordenar por</option>
                             <option value="price-low">Precio: menor a mayor</option>
                             <option value="price-high">Precio: mayor a menor</option>
                             <option value="latest">Últimos productos</option>
                         </select>
-                        {products.some(p => p.stock != null && p.stock <= 0) && (
-                        <button onClick={() => setShowOutOfStock(v => !v)}
-                            className={`flex items-center gap-2 text-sm px-4 py-3 rounded-lg font-winkySans transition-all ${showOutOfStock ? 'bg-[#610361] text-white shadow-md' : 'bg-[#f3d5ff] text-[#610361] hover:bg-[#ebbaff]'}`}>
-                            <i className={`fa-solid ${showOutOfStock ? 'fa-eye' : 'fa-eye-slash'} text-xs`}></i>
-                            {showOutOfStock ? 'Viendo agotados' : 'Mostrar agotados'}
-                        </button>
+
+                        {hasOutOfStock && (
+                            <button
+                                onClick={() => setShowOutOfStock(v => !v)}
+                                className={`flex items-center gap-2 text-sm px-3 py-2 rounded border transition ${
+                                    showOutOfStock
+                                        ? 'bg-primary text-white border-primary'
+                                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:border-primary hover:text-primary dark:hover:text-primary'
+                                }`}>
+                                <i className={`fa-solid ${showOutOfStock ? 'fa-eye' : 'fa-eye-slash'} text-xs`}></i>
+                                {showOutOfStock ? 'Viendo agotados' : 'Mostrar agotados'}
+                            </button>
                         )}
-                        {(searchQuery || selectedTagNames.length > 0) && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
+
+                        {hasActiveFilters && (
+                            <div className="flex items-center gap-1.5 flex-wrap border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded px-3 py-1.5">
                                 {selectedTagNames.map(name => (
-                                    <span key={name} className="inline-flex items-center px-3 py-1 bg-[#ebbaff] text-[#610361] text-sm rounded-full font-winkySans">
+                                    <span key={name} className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 dark:bg-primary/20 text-primary text-xs rounded-full border border-primary-100 dark:border-primary/30 capitalize">
                                         {name}
-                                        <button onClick={() => {
-                                            const next = selectedTagNames.filter(n => n !== name);
-                                            setSelectedTagNames(next);
-                                            setCurrentPage(0);
-                                            updateURL(next, searchQuery);
-                                        }} className="ml-1.5 hover:text-red-600 font-bold">×</button>
+                                        <button
+                                            onClick={() => {
+                                                const next = selectedTagNames.filter(n => n !== name);
+                                                setSelectedTagNames(next);
+                                                setCurrentPage(0);
+                                                updateURL(next, searchQuery);
+                                            }}
+                                            className="hover:text-danger transition leading-none">
+                                            <i className="fa-solid fa-xmark text-[10px]"></i>
+                                        </button>
                                     </span>
                                 ))}
                                 {searchQuery && (
-                                    <span className="inline-flex items-center px-3 py-1 bg-[#ebbaff] text-[#610361] text-sm rounded-full font-winkySans">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 dark:bg-primary/20 text-primary text-xs rounded-full border border-primary-100 dark:border-primary/30">
+                                        <i className="fa-solid fa-magnifying-glass text-[9px]"></i>
                                         "{searchQuery}"
-                                        <button onClick={clearAll} className="ml-1.5 hover:text-red-600 font-bold">×</button>
+                                        <button onClick={clearAll} className="hover:text-danger transition leading-none">
+                                            <i className="fa-solid fa-xmark text-[10px]"></i>
+                                        </button>
                                     </span>
                                 )}
-                                {(selectedTagNames.length > 1 || (selectedTagNames.length > 0 && searchQuery)) && (
-                                    <button onClick={clearAll} className="text-xs text-gray-500 hover:text-red-600 font-winkySans underline">
-                                        Limpiar todo
-                                    </button>
-                                )}
+                                <button onClick={clearAll} className="text-xs text-gray-400 dark:text-gray-500 hover:text-danger dark:hover:text-danger transition ml-1">
+                                    Limpiar todo
+                                </button>
                             </div>
                         )}
                     </div>
+
+                    {/* Content */}
                     {loading ? (
                         <div className="flex justify-center py-20">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#610361]"></div>
+                            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
                         </div>
                     ) : error ? (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">{error}</div>
+                        <div className="bg-red-50 border border-red-200 text-danger px-4 py-3 rounded text-sm">{error}</div>
                     ) : (
                         <>
-                            <div className="grid md:grid-cols-3 grid-cols-2 gap-6">
-                                {(() => {
-                                    const filtered = showOutOfStock ? products : products.filter(p => p.stock == null || p.stock > 0);
-                                    return filtered.length > 0
-                                        ? filtered.map(p => <ProductCard key={p.id} product={p} />)
-                                        : <div className="col-span-3 text-center py-20 text-gray-600 font-winkySans">No se encontraron productos</div>;
-                                })()}
+                            <div className="grid md:grid-cols-3 grid-cols-2 gap-4">
+                                {filtered.length > 0
+                                    ? filtered.map(p => <ProductCard key={p.id} product={p} />)
+                                    : (
+                                        <div className="col-span-3 text-center py-20 text-gray-500">
+                                            <i className="fa-solid fa-box-open text-4xl mb-3 block text-gray-300"></i>
+                                            No se encontraron productos
+                                        </div>
+                                    )
+                                }
                             </div>
+
                             {totalPages > 1 && (
-                                <div className="flex justify-center mt-8 gap-2">
-                                    <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
-                                        className="px-4 py-2 bg-[#f3d5ff] text-[#610361] rounded-lg hover:bg-[#ebbaff] transition disabled:opacity-40 font-winkySans">
-                                        <i className="fa-solid fa-chevron-left"></i> Anterior
+                                <div className="flex justify-center items-center mt-8 gap-2">
+                                    <button
+                                        onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+                                        disabled={currentPage === 0}
+                                        className="px-4 py-2 text-sm bg-white border border-gray-200 text-gray-700 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                        <i className="fa-solid fa-chevron-left mr-1"></i> Anterior
                                     </button>
-                                    <span className="px-4 py-2 text-[#610361] font-winkySans">
-                                        Página {currentPage + 1} de {totalPages}
+                                    <span className="px-4 py-2 text-sm text-gray-600">
+                                        {currentPage + 1} / {totalPages}
                                     </span>
-                                    <button onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))} disabled={currentPage >= totalPages - 1}
-                                        className="px-4 py-2 bg-[#f3d5ff] text-[#610361] rounded-lg hover:bg-[#ebbaff] transition disabled:opacity-40 font-winkySans">
-                                        Siguiente <i className="fa-solid fa-chevron-right"></i>
+                                    <button
+                                        onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))}
+                                        disabled={currentPage >= totalPages - 1}
+                                        className="px-4 py-2 text-sm bg-white border border-gray-200 text-gray-700 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                        Siguiente <i className="fa-solid fa-chevron-right ml-1"></i>
                                     </button>
                                 </div>
                             )}

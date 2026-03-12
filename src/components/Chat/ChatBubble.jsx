@@ -11,8 +11,8 @@ export default function ChatBubble() {
     return (
         <button
             onClick={openChat}
-            className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-[#9b30a0] text-white rounded-full shadow-lg
-                       hover:bg-[#7b2080] transition-all hover:scale-105 flex items-center justify-center"
+            className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-primary text-white rounded-full shadow-lg
+                       hover:bg-primary-600 transition-all hover:scale-105 flex items-center justify-center"
             title="Chat con vendedor"
         >
             <MessageCircle size={24} />
