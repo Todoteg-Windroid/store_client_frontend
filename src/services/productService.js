@@ -27,6 +27,12 @@ const productService = {
     },
 
     // ── Favoritos ──────────────────────────────────────────────
+    // Favoritos paginados del usuario autenticado — GET /user/favorites?page=0&page_size=8
+    getFavorites: async (page = 0, pageSize = 8) => {
+        const { data } = await api.get('/user/favorites', { params: { page, page_size: pageSize } });
+        return data; // { content, totalPages, totalElements, number }
+    },
+
     // Agregar favorito: { account: accountId, product: productId } — returns { idFa }
     addFavorite: async (accountId, productId) => {
         const { data } = await api.post('/user/favorite', {
@@ -42,8 +48,8 @@ const productService = {
     },
 
     // ── Órdenes ────────────────────────────────────────────────
-    getOrders: async (page = 0) => {
-        const { data } = await api.get('/user/orders', { params: { page } });
+    getOrders: async (page = 0, pageSize = 10) => {
+        const { data } = await api.get('/user/orders', { params: { page, page_size: pageSize } });
         return data;
     },
 

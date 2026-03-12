@@ -12,6 +12,7 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Contact from './pages/Contact';
 import About from './pages/About';
+import Videos from './pages/Videos';
 
 export default function App() {
     return (
@@ -30,6 +31,7 @@ export default function App() {
                     <Route path="checkout" element={<Checkout />} />
                     <Route path="contact" element={<Contact />} />
                     <Route path="about" element={<About />} />
+                    <Route path="videos" element={<Videos />} />
                 </Route>
             </Routes>
         </BrowserRouter>

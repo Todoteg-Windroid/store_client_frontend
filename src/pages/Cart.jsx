@@ -4,9 +4,9 @@ import Breadcrumb from '../components/Breadcrumb';
 
 export default function Cart() {
     const navigate = useNavigate();
-    const { cart, updateQty, removeItem, clearCart } = useCart();
+    const { cart, cartPage, cartTotalPages, cartTotalItems, cartGrandTotal, goToCartPage, updateQty, removeItem, clearCart } = useCart();
 
-    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const isPaged = cartTotalPages > 1;
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
@@ -18,7 +18,7 @@ export default function Cart() {
                 <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6">
                     <i className="fa-solid fa-cart-shopping mr-2"></i>Mi Carrito
                 </h2>
-                {cart.length === 0 ? (
+                {cartTotalItems === 0 && cart.length === 0 ? (
                     <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 p-12 text-center">
                         <i className="fa-solid fa-cart-shopping text-5xl text-gray-200 dark:text-gray-600 mb-4 block"></i>
                         <h3 className="text-lg text-gray-500 dark:text-gray-400">Tu carrito está vacío</h3>
@@ -28,6 +28,7 @@ export default function Cart() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {/* Lista de ítems */}
                         <div className="md:col-span-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
                             {cart.map((item, index) => (
                                 <div key={item.cartItemId || item.id || index} className="flex items-center gap-4 p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
@@ -57,14 +58,36 @@ export default function Cart() {
                                     </button>
                                 </div>
                             ))}
+
+                            {/* Paginación del carrito */}
+                            {isPaged && (
+                                <div className="flex justify-center items-center gap-2 p-4 border-t border-gray-100 dark:border-gray-700">
+                                    <button
+                                        onClick={() => goToCartPage(cartPage - 1)}
+                                        disabled={cartPage === 0}
+                                        className="px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                        <i className="fa-solid fa-chevron-left mr-1"></i> Anterior
+                                    </button>
+                                    <span className="px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400">
+                                        {cartPage + 1} / {cartTotalPages}
+                                    </span>
+                                    <button
+                                        onClick={() => goToCartPage(cartPage + 1)}
+                                        disabled={cartPage >= cartTotalPages - 1}
+                                        className="px-3 py-1.5 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                        Siguiente <i className="fa-solid fa-chevron-right ml-1"></i>
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
+                        {/* Resumen */}
                         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 p-5 h-fit">
                             <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 mb-4">Resumen del Pedido</h3>
                             <div className="space-y-2 border-b border-gray-100 dark:border-gray-700 pb-4 text-sm">
                                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
-                                    <span>Subtotal ({cart.reduce((s, i) => s + i.quantity, 0)} ítems)</span>
-                                    <span>COP {total.toLocaleString()}</span>
+                                    <span>Subtotal ({cartTotalItems} ítems)</span>
+                                    <span>COP {cartGrandTotal.toLocaleString()}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Envío</span>
@@ -73,7 +96,7 @@ export default function Cart() {
                             </div>
                             <div className="flex justify-between mt-4 font-bold text-gray-800 dark:text-gray-100">
                                 <span>Total</span>
-                                <span>COP {total.toLocaleString()}</span>
+                                <span>COP {cartGrandTotal.toLocaleString()}</span>
                             </div>
                             <button
                                 onClick={() => navigate('/checkout')}

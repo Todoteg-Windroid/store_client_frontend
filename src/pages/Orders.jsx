@@ -11,6 +11,7 @@ export default function Orders() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
 
     useEffect(() => {
         if (authLoading) return;
@@ -23,6 +24,7 @@ export default function Orders() {
             setLoading(true);
             const data = await productService.getOrders(currentPage, 10);
             setOrders(data.content || data || []);
+            setTotalPages(data.totalPages || 1);
         } catch {
             setOrders([]);
         } finally {
@@ -290,6 +292,26 @@ export default function Orders() {
                                 )}
                             </div>
                         ))}
+                    </div>
+                )}
+
+                {totalPages > 1 && (
+                    <div className="flex justify-center items-center mt-6 gap-2">
+                        <button
+                            onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+                            disabled={currentPage === 0}
+                            className="px-4 py-2 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                            <i className="fa-solid fa-chevron-left mr-1"></i> Anterior
+                        </button>
+                        <span className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                            {currentPage + 1} / {totalPages}
+                        </span>
+                        <button
+                            onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))}
+                            disabled={currentPage >= totalPages - 1}
+                            className="px-4 py-2 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                            Siguiente <i className="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
                     </div>
                 )}
             </div>

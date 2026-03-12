@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import authService from '../services/authService';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -13,15 +12,16 @@ export default function Wishlist() {
     const { addToCart } = useCart();
     const [favorites, setFavorites] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
 
-    const loadFavorites = useCallback(async () => {
+    const loadFavorites = useCallback(async (page = 0) => {
         setLoading(true);
         try {
-            // Fetch fresh user data directly from API (like restaurante_fe getData)
-            const userData = await authService.getUserData();
-            // account.favorite can be array, string, or null — guard with Array.isArray
-            const rawFavs = userData?.account?.favorite;
-            setFavorites(Array.isArray(rawFavs) ? rawFavs : []);
+            const data = await productService.getFavorites(page, 8);
+            setFavorites(data.content || []);
+            setTotalPages(data.totalPages ?? 1);
+            setCurrentPage(data.number ?? page);
         } catch {
             setFavorites([]);
         } finally {
@@ -32,18 +32,20 @@ export default function Wishlist() {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) { navigate('/login'); return; }
-        loadFavorites();
+        loadFavorites(0);
     }, [isAuthenticated, authLoading, navigate, loadFavorites]);
 
     const handleRemove = async (idFa, productId) => {
         if (!idFa) return;
         try {
             await productService.removeFavorite(idFa);
-            setFavorites(prev => prev.filter(f => f.idFa !== idFa));
             removeFavoriteId(productId);
+            // Si era el último ítem de la página actual, retroceder
+            const isLastOnPage = favorites.length === 1 && currentPage > 0;
+            await loadFavorites(isLastOnPage ? currentPage - 1 : currentPage);
         } catch {
             alert('Error al eliminar de favoritos');
-            loadFavorites();
+            loadFavorites(currentPage);
         }
     };
 
@@ -95,14 +97,14 @@ export default function Wishlist() {
                             <div key={fav.idFa || fav.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 border-b border-gray-100 dark:border-gray-700 items-center hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                                 <div className="md:col-span-5 flex items-center gap-4">
                                     <img
-                                        src={fav.images?.[0] || '/assets/images/products/product1.jpg'}
+                                        src={fav.image || '/assets/images/products/product1.jpg'}
                                         alt={fav.name}
                                         className="w-16 h-16 rounded-lg object-cover"
                                         onError={(e) => { e.target.onerror = null; e.target.src = '/assets/images/products/product1.jpg'; }}
                                     />
                                     <div>
                                         <Link to={`/product/${fav.slug}`} className="text-primary font-medium hover:underline">
-                                            {fav.title || fav.name}
+                                            {fav.name}
                                         </Link>
                                     </div>
                                 </div>
@@ -111,7 +113,7 @@ export default function Wishlist() {
                                 </div>
                                 <div className="md:col-span-3 text-center">
                                     <button
-                                        onClick={() => handleAddToCart(fav)}
+                                        onClick={() => handleAddToCart({ ...fav, variantId: null })}
                                         className="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-600 transition"
                                     >
                                         <i className="fa-solid fa-cart-shopping mr-1"></i> Al Carrito
@@ -127,6 +129,26 @@ export default function Wishlist() {
                                 </div>
                             </div>
                         ))}
+
+                        {totalPages > 1 && (
+                            <div className="flex justify-center items-center mt-6 gap-2">
+                                <button
+                                    onClick={() => loadFavorites(currentPage - 1)}
+                                    disabled={currentPage === 0}
+                                    className="px-4 py-2 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                    <i className="fa-solid fa-chevron-left mr-1"></i> Anterior
+                                </button>
+                                <span className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                    {currentPage + 1} / {totalPages}
+                                </span>
+                                <button
+                                    onClick={() => loadFavorites(currentPage + 1)}
+                                    disabled={currentPage >= totalPages - 1}
+                                    className="px-4 py-2 text-sm bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded hover:border-primary hover:text-primary transition disabled:opacity-40">
+                                    Siguiente <i className="fa-solid fa-chevron-right ml-1"></i>
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
