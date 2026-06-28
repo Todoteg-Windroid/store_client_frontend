@@ -595,10 +595,10 @@ export default function Product() {
                     </h3>
                     <div className="relative">
                         <div
-                            className={`text-gray-700 dark:text-gray-300 leading-relaxed quill-content max-w-none transition-all duration-300 overflow-x-hidden break-words ${
+                            className={`text-gray-700 dark:text-gray-300 leading-relaxed quill-content max-w-none transition-all duration-300 overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent dark:[&::-webkit-scrollbar-track]:bg-white/5 [&::-webkit-scrollbar-thumb]:bg-primary/40 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/70 ${
                                 descExpanded ? 'max-h-[600px] overflow-y-auto' : 'max-h-48 overflow-hidden'
                             }`}
-                            dangerouslySetInnerHTML={{ __html: product.description || '' }}
+                            dangerouslySetInnerHTML={{ __html: (product.description || '').replace(/&nbsp;/g, ' ') }}
                         />
                         {!descExpanded && (
                             <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-white dark:from-gray-800 to-transparent pointer-events-none" />

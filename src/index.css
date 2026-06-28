@@ -85,7 +85,7 @@
   /* Quill Content Styling */
   .quill-content {
     @apply overflow-x-hidden;
-    word-break: break-word;
+    word-break: normal;
     overflow-wrap: break-word;
   }
   .quill-content * {
