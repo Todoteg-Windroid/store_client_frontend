@@ -112,7 +112,7 @@ export default function AccountLayout({ children, breadcrumb }) {
                             })}
                             <button
                                 onClick={handleLogout}
-                                className="flex items-center gap-2 w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 rounded transition"
+                                className="flex items-center gap-2 w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded transition"
                             >
                                 <i className="fa-solid fa-right-from-bracket w-4 text-center"></i>
                                 Cerrar sesión

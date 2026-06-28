@@ -14,6 +14,7 @@ import Contact from './pages/Contact';
 import About from './pages/About';
 import Videos from './pages/Videos';
 import Banners from './pages/Banners';
+import Collection from './pages/Collection';
 
 export default function App() {
     return (
@@ -34,6 +35,7 @@ export default function App() {
                     <Route path="about" element={<About />} />
                     <Route path="videos" element={<Videos />} />
                     <Route path="banners" element={<Banners />} />
+                    <Route path="coleccion/:slug" element={<Collection />} />
                 </Route>
             </Routes>
         </BrowserRouter>

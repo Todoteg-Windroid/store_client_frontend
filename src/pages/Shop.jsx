@@ -17,6 +17,9 @@ export default function Shop() {
     const [selectedTagNames, setSelectedTagNames] = useState([]);
     const [showOutOfStock, setShowOutOfStock] = useState(false);
     const [sortBy, setSortBy] = useState('');
+    const [minPrice, setMinPrice] = useState(null);
+    const [maxPrice, setMaxPrice] = useState(null);
+    const [productType, setProductType] = useState(null);
 
     // Scroll al top cuando se navega desde una categoría en Home
     useEffect(() => {
@@ -44,12 +47,12 @@ export default function Shop() {
 
     useEffect(() => {
         loadProducts();
-    }, [currentPage, searchQuery, selectedTagNames, sortBy]);
+    }, [currentPage, searchQuery, selectedTagNames, sortBy, minPrice, maxPrice, productType]);
 
     const loadProducts = async () => {
         try {
             setLoading(true); setError(null);
-            const data = await productService.getAllProducts(currentPage, 12, searchQuery, selectedTagNames, sortBy);
+            const data = await productService.getAllProducts(currentPage, 12, searchQuery, selectedTagNames, sortBy, minPrice, maxPrice, productType);
             setProducts(data.content || data || []);
             setTotalPages(data.totalPages || 1);
         } catch {
@@ -67,9 +70,12 @@ export default function Shop() {
         setSearchParams(params, { replace: true });
     };
 
-    const handleFilterChange = ({ tags: tagIds }) => {
+    const handleFilterChange = ({ tags: tagIds, minPrice: min, maxPrice: max, type }) => {
         const names = tagIds.map(id => tags.find(t => t.id === id)?.name).filter(Boolean);
         setSelectedTagNames(names);
+        setMinPrice(min ?? null);
+        setMaxPrice(max ?? null);
+        setProductType(type ?? null);
         setCurrentPage(0);
         setShowOutOfStock(false);
         updateURL(names, searchQuery);
@@ -78,12 +84,15 @@ export default function Shop() {
     const clearAll = () => {
         setSearchQuery('');
         setSelectedTagNames([]);
+        setMinPrice(null);
+        setMaxPrice(null);
+        setProductType(null);
         setSearchParams({}, { replace: true });
         setCurrentPage(0);
         setShowOutOfStock(false);
     };
 
-    const hasActiveFilters = searchQuery || selectedTagNames.length > 0;
+    const hasActiveFilters = searchQuery || selectedTagNames.length > 0 || minPrice != null || maxPrice != null || productType != null;
     const hasOutOfStock = products.some(p => p.stock != null && p.stock <= 0);
     const filtered = showOutOfStock ? products : products.filter(p => p.stock == null || p.stock > 0);
 
@@ -143,6 +152,29 @@ export default function Shop() {
                                         </button>
                                     </span>
                                 ))}
+                                {(minPrice != null || maxPrice != null) && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 dark:bg-primary/20 text-primary text-xs rounded-full border border-primary-100 dark:border-primary/30">
+                                        <i className="fa-solid fa-tag text-[9px]"></i>
+                                        {minPrice != null && maxPrice != null
+                                            ? `$${minPrice} – $${maxPrice}`
+                                            : minPrice != null
+                                                ? `desde $${minPrice}`
+                                                : `hasta $${maxPrice}`
+                                        }
+                                        <button onClick={() => { setMinPrice(null); setMaxPrice(null); setCurrentPage(0); }} className="hover:text-danger transition leading-none">
+                                            <i className="fa-solid fa-xmark text-[10px]"></i>
+                                        </button>
+                                    </span>
+                                )}
+                                {productType && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 dark:bg-primary/20 text-primary text-xs rounded-full border border-primary-100 dark:border-primary/30">
+                                        <i className="fa-solid fa-filter text-[9px]"></i>
+                                        {productType === 'product' ? 'Producto' : 'Servicio'}
+                                        <button onClick={() => { setProductType(null); setCurrentPage(0); }} className="hover:text-danger transition leading-none">
+                                            <i className="fa-solid fa-xmark text-[10px]"></i>
+                                        </button>
+                                    </span>
+                                )}
                                 {searchQuery && (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary-50 dark:bg-primary/20 text-primary text-xs rounded-full border border-primary-100 dark:border-primary/30">
                                         <i className="fa-solid fa-magnifying-glass text-[9px]"></i>

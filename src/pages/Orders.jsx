@@ -5,6 +5,15 @@ import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
 
+// Mapeo enum name → descripción en español que retorna el backend (@JsonValue)
+const STATUS_MAP = {
+    PENDING: 'Pendiente',
+    PROCESSING: 'En Preparacion',
+    SHIPPED: 'Enviado',
+    DELIVERED: 'Entregado',
+    CANCELLED: 'Cancelado',
+};
+
 export default function Orders() {
     const navigate = useNavigate();
     const { isAuthenticated, user, loading: authLoading } = useAuth();
@@ -12,6 +21,11 @@ export default function Orders() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
+
+    // Filtros locales
+    const [filterStatus, setFilterStatus] = useState('');
+    const [filterDateFrom, setFilterDateFrom] = useState('');
+    const [filterDateTo, setFilterDateTo] = useState('');
 
     useEffect(() => {
         if (authLoading) return;
@@ -30,6 +44,32 @@ export default function Orders() {
         } finally {
             setLoading(false);
         }
+    };
+
+    // Filtrado local sobre los pedidos cargados
+    const filteredOrders = orders.filter(order => {
+        if (filterStatus && order.status !== STATUS_MAP[filterStatus]) return false;
+        if (filterDateFrom) {
+            const orderDate = new Date(order.date);
+            const fromDate = new Date(filterDateFrom);
+            if (orderDate < fromDate) return false;
+        }
+        if (filterDateTo) {
+            const orderDate = new Date(order.date);
+            const toDate = new Date(filterDateTo);
+            toDate.setHours(23, 59, 59, 999);
+            if (orderDate > toDate) return false;
+        }
+        return true;
+    });
+
+    const hasActiveFilters = filterStatus || filterDateFrom || filterDateTo;
+
+    const clearFilters = () => {
+        setFilterStatus('');
+        setFilterDateFrom('');
+        setFilterDateTo('');
+        setCurrentPage(0);
     };
 
     const loadImageAsBase64 = (url) => {
@@ -205,14 +245,15 @@ export default function Orders() {
     };
 
     const getStatusColor = (status) => {
-        const map = {
-            PENDING: 'bg-yellow-100 text-yellow-800',
-            PROCESSING: 'bg-blue-100 text-blue-800',
-            SHIPPED: 'bg-primary-50 text-primary',
-            DELIVERED: 'bg-green-100 text-green-800',
-            CANCELLED: 'bg-red-100 text-red-800',
+        // Backend retorna descripción en español (via @JsonValue); invertimos STATUS_MAP para lookup
+        const colorByDescription = {
+            'Pendiente':      'bg-yellow-100 text-yellow-800',
+            'En Preparacion': 'bg-blue-100 text-blue-800',
+            'Enviado':        'bg-primary-50 text-primary',
+            'Entregado':      'bg-green-100 text-green-800',
+            'Cancelado':      'bg-red-100 text-red-800',
         };
-        return map[status?.toUpperCase()] || 'bg-gray-100 text-gray-800';
+        return colorByDescription[status] || 'bg-gray-100 text-gray-800';
     };
 
     const breadcrumb = (
@@ -237,6 +278,70 @@ export default function Orders() {
                 <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">
                     <i className="fa-solid fa-box mr-2"></i>Mis Pedidos
                 </h2>
+
+                {/* ── Barra de filtros ── */}
+                <div className="flex flex-wrap gap-3 mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-100 dark:border-gray-700">
+                    {/* Filtro estado */}
+                    <div className="flex flex-col gap-1 min-w-[160px]">
+                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Estado</label>
+                        <select
+                            value={filterStatus}
+                            onChange={e => { setFilterStatus(e.target.value); setCurrentPage(0); }}
+                            className="text-sm px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none"
+                        >
+                            <option value="">Todos</option>
+                            <option value="PENDING">Pendiente</option>
+                            <option value="PROCESSING">En proceso</option>
+                            <option value="SHIPPED">Enviado</option>
+                            <option value="DELIVERED">Entregado</option>
+                            <option value="CANCELLED">Cancelado</option>
+                        </select>
+                    </div>
+
+                    {/* Filtro fecha desde */}
+                    <div className="flex flex-col gap-1 min-w-[160px]">
+                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Desde</label>
+                        <input
+                            type="date"
+                            value={filterDateFrom}
+                            onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(0); }}
+                            className="text-sm px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none"
+                        />
+                    </div>
+
+                    {/* Filtro fecha hasta */}
+                    <div className="flex flex-col gap-1 min-w-[160px]">
+                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Hasta</label>
+                        <input
+                            type="date"
+                            value={filterDateTo}
+                            onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(0); }}
+                            className="text-sm px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none"
+                        />
+                    </div>
+
+                    {/* Limpiar filtros */}
+                    {hasActiveFilters && (
+                        <div className="flex items-end">
+                            <button
+                                onClick={clearFilters}
+                                className="flex items-center gap-1.5 text-sm px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-danger dark:hover:text-danger border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 transition"
+                            >
+                                <i className="fa-solid fa-xmark text-xs"></i>
+                                Limpiar filtros
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Contador de resultados */}
+                    <div className="flex items-end ml-auto">
+                        <span className="text-xs text-gray-400 dark:text-gray-500">
+                            {filteredOrders.length} {filteredOrders.length === 1 ? 'pedido' : 'pedidos'}
+                            {hasActiveFilters ? ' encontrados' : ' en total'}
+                        </span>
+                    </div>
+                </div>
+
                 {orders.length === 0 ? (
                     <div className="py-12 text-center">
                         <i className="fa-solid fa-box-open text-6xl text-gray-300 dark:text-gray-600 mb-4"></i>
@@ -245,14 +350,29 @@ export default function Orders() {
                             Comprar Ahora
                         </Link>
                     </div>
+                ) : filteredOrders.length === 0 ? (
+                    <div className="py-12 text-center">
+                        <i className="fa-solid fa-filter text-5xl text-gray-300 dark:text-gray-600 mb-4"></i>
+                        <h3 className="text-lg text-gray-600 dark:text-gray-300 mb-2">No hay pedidos que coincidan</h3>
+                        <p className="text-sm text-gray-400 dark:text-gray-500 mb-4">Probá cambiando los filtros de búsqueda</p>
+                        <button onClick={clearFilters} className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-600 transition text-sm">
+                            Limpiar filtros
+                        </button>
+                    </div>
                 ) : (
                     <div className="space-y-4">
-                        {orders.map(order => (
+                        {filteredOrders.map(order => (
                             <div key={order.id} className="border border-gray-100 dark:border-gray-700 rounded-xl p-5">
                                 <div className="flex flex-wrap justify-between items-center mb-4">
                                     <div>
                                         <span className="text-lg font-bold text-gray-800 dark:text-gray-100">Pedido #{order.id}</span>
                                         <span className={`ml-3 px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(order.status)}`}>{order.status}</span>
+                                        {order.date && (
+                                            <span className="ml-3 text-xs text-gray-400 dark:text-gray-500">
+                                                <i className="fa-regular fa-calendar mr-1"></i>
+                                                {new Date(order.date).toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="flex gap-2 mt-2 md:mt-0">
                                         <button onClick={() => downloadPDF(order)}

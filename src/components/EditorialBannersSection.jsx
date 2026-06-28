@@ -97,8 +97,8 @@ export default function EditorialBannersSection() {
                 {/* Header */}
                 <div className="mb-8 flex items-end justify-between">
                     <div>
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Selección editorial</h2>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Piezas destacadas, curadas para vos</p>
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Ofertas y novedades</h2>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Promociones destacadas</p>
                     </div>
                     <Link
                         to="/banners"

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -9,7 +8,6 @@ import Breadcrumb from '../components/Breadcrumb';
 export default function Wishlist() {
     const navigate = useNavigate();
     const { isAuthenticated, loading: authLoading, removeFavoriteId } = useAuth();
-    const { addToCart } = useCart();
     const [favorites, setFavorites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(0);
@@ -49,9 +47,11 @@ export default function Wishlist() {
         }
     };
 
-    const handleAddToCart = (product) => {
-        addToCart(product, 1);
-        navigate('/cart');
+    // El backend de carrito requiere variantId y el DTO de favoritos no lo expone.
+    // La solución correcta es navegar al detalle del producto donde el usuario
+    // elige variante (si aplica) y agrega al carrito con toda la info necesaria.
+    const handleAddToCart = (slug) => {
+        navigate(`/product/${slug}`);
     };
 
     const breadcrumb = (
@@ -113,10 +113,10 @@ export default function Wishlist() {
                                 </div>
                                 <div className="md:col-span-3 text-center">
                                     <button
-                                        onClick={() => handleAddToCart({ ...fav, variantId: null })}
+                                        onClick={() => handleAddToCart(fav.slug)}
                                         className="px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-600 transition"
                                     >
-                                        <i className="fa-solid fa-cart-shopping mr-1"></i> Al Carrito
+                                        <i className="fa-solid fa-cart-shopping mr-1"></i> Ver y agregar
                                     </button>
                                 </div>
                                 <div className="md:col-span-2 text-center">

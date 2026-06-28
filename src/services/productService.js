@@ -2,11 +2,14 @@ import api from './api';
 
 const productService = {
     // ── Productos ──────────────────────────────────────────────
-    getAllProducts: async (page = 0, pageSize = 12, search = '', tags = [], sort = '') => {
+    getAllProducts: async (page = 0, pageSize = 12, search = '', tags = [], sort = '', minPrice = null, maxPrice = null, type = null) => {
         const params = { page, page_size: pageSize };
         if (search) params.search = search;
         if (tags && tags.length > 0) params.tags = tags.join(',');
         if (sort) params.sort = sort;
+        if (minPrice != null) params.minPrice = minPrice;
+        if (maxPrice != null) params.maxPrice = maxPrice;
+        if (type != null) params.type = type;
         const { data } = await api.get('/products', { params });
         return data;
     },
