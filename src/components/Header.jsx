@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import NotificationBell from './NotificationBell';
 
 export default function Header() {
     const [searchQuery, setSearchQuery] = useState('');
@@ -151,6 +152,8 @@ export default function Header() {
                                 </div>
                             )}
                         </div>
+
+                        <NotificationBell />
 
                         {isAuthenticated ? (
                             <Link to="/account" className="text-center text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary transition">
