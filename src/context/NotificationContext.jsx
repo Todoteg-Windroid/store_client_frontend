@@ -11,7 +11,9 @@ export function NotificationProvider({ children }) {
     const [loading, setLoading] = useState(false);
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(false);
+    const [sseKey, setSseKey] = useState(0);
     const eventSourceRef = useRef(null);
+    const reconnectTimer = useRef(null);
 
     // ── SSE connection ──────────────────────────────────────────
     useEffect(() => {
@@ -31,7 +33,11 @@ export function NotificationProvider({ children }) {
             setUnreadCount(prev => prev + 1);
         });
 
-        es.onerror = () => es.close();
+        es.onerror = () => {
+            es.close();
+            eventSourceRef.current = null;
+            reconnectTimer.current = setTimeout(() => setSseKey(k => k + 1), 5000);
+        };
 
         notificationService.getUnreadCount()
             .then(res => setUnreadCount(res.data.count))
@@ -40,8 +46,9 @@ export function NotificationProvider({ children }) {
         return () => {
             es.close();
             eventSourceRef.current = null;
+            if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
         };
-    }, [isAuthenticated]);
+    }, [isAuthenticated, sseKey]);
 
     // ── Load page ──────────────────────────────────────────────
     const loadNotifications = useCallback((p = 0, reset = false) => {
