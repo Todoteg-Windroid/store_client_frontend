@@ -56,8 +56,8 @@ export default function NotificationBell() {
 
     const handleClickNotification = (notif) => {
         markAsRead(notif.id);
-        if (notif.relatedEntityType === 'ORDER') {
-            navigate('/account');
+        if (notif.relatedEntityType === 'ORDER' && notif.relatedEntityId) {
+            navigate(`/orders/${notif.relatedEntityId}`);
             setOpen(false);
         }
     };

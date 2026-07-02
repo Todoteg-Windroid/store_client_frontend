@@ -56,6 +56,12 @@ const productService = {
         return data;
     },
 
+    // Detalle de una orden propia — 404 si no existe o no pertenece al usuario
+    getOrderById: async (orderId) => {
+        const { data } = await api.get(`/user/orders/${orderId}`);
+        return data;
+    },
+
     createOrder: async (payload) => {
         const { data } = await api.post('/user/order', payload);
         return data;

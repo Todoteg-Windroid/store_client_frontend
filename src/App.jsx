@@ -8,6 +8,7 @@ import Register from './pages/Register';
 import Account from './pages/Account';
 import Wishlist from './pages/Wishlist';
 import Orders from './pages/Orders';
+import OrderDetail from './pages/OrderDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Contact from './pages/Contact';
@@ -29,6 +30,7 @@ export default function App() {
                     <Route path="account" element={<Account />} />
                     <Route path="wishlist" element={<Wishlist />} />
                     <Route path="orders" element={<Orders />} />
+                    <Route path="orders/:orderId" element={<OrderDetail />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="checkout" element={<Checkout />} />
                     <Route path="contact" element={<Contact />} />
