@@ -9,7 +9,7 @@ export function NotificationProvider({ children }) {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(false);
-    const [page, setPage] = useState(0);
+    const [nextCursor, setNextCursor] = useState(null);
     const [hasMore, setHasMore] = useState(false);
     const [sseKey, setSseKey] = useState(0);
     const eventSourceRef = useRef(null);
@@ -50,16 +50,16 @@ export function NotificationProvider({ children }) {
         };
     }, [isAuthenticated, sseKey]);
 
-    // ── Load page ──────────────────────────────────────────────
-    const loadNotifications = useCallback((p = 0, reset = false) => {
+    // ── Load page (cursor-based) ───────────────────────────────
+    const loadNotifications = useCallback((cursor = null, reset = false) => {
         if (!isAuthenticated) return;
         setLoading(true);
-        notificationService.getNotifications(p, 20)
+        notificationService.getNotifications(cursor, 10)
             .then(res => {
                 const data = res.data;
-                setNotifications(prev => reset ? data.content : [...prev, ...data.content]);
-                setHasMore(!data.last);
-                setPage(p);
+                setNotifications(prev => reset ? data.items : [...prev, ...data.items]);
+                setHasMore(data.hasMore);
+                setNextCursor(data.nextCursor);
             })
             .catch(() => {})
             .finally(() => setLoading(false));
@@ -94,7 +94,7 @@ export function NotificationProvider({ children }) {
         });
     }, []);
 
-    const loadMore = useCallback(() => loadNotifications(page + 1), [loadNotifications, page]);
+    const loadMore = useCallback(() => loadNotifications(nextCursor), [loadNotifications, nextCursor]);
 
     return (
         <NotificationContext.Provider value={{

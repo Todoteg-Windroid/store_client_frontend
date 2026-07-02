@@ -50,7 +50,7 @@ export default function NotificationBell() {
     if (!isAuthenticated) return null;
 
     const handleOpen = () => {
-        if (!open) loadNotifications(0, true);
+        if (!open) loadNotifications(null, true);
         setOpen(prev => !prev);
     };
 
@@ -96,7 +96,7 @@ export default function NotificationBell() {
                         )}
                     </div>
 
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="max-h-96 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent dark:[&::-webkit-scrollbar-track]:bg-white/5 [&::-webkit-scrollbar-thumb]:bg-primary/40 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/70">
                         {notifications.length === 0 && !loading ? (
                             <div className="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-500">
                                 <i className="fa-solid fa-bell text-3xl mb-2 opacity-30"></i>

@@ -8,8 +8,8 @@ const notificationService = {
         return `${BASE_URL}/user/notifications/stream?token=${token ?? ''}`;
     },
 
-    getNotifications: (page = 0, size = 20) =>
-        api.get(`/user/notifications?page=${page}&size=${size}`),
+    getNotifications: (cursor = null, size = 10) =>
+        api.get(`/user/notifications?size=${size}${cursor != null ? `&cursor=${cursor}` : ''}`),
 
     getUnreadCount: () =>
         api.get('/user/notifications/unread-count'),
