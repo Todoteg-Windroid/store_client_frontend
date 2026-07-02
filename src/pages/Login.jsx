@@ -9,19 +9,32 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         if (isAuthenticated) navigate('/account');
     }, [isAuthenticated, navigate]);
 
+    const getErrorMessage = (err) => {
+        // Sin respuesta del servidor: problema de red o backend caído
+        if (!err.response) return 'No pudimos conectar con el servidor. Verifica tu conexión e intenta de nuevo.';
+        // El backend envía mensajes descriptivos: credenciales, cuenta desactivada, etc.
+        if (err.response.data?.message) return err.response.data.message;
+        if (err.response.status === 401) return 'Email o contraseña incorrectos';
+        return 'Ocurrió un error al iniciar sesión. Intenta de nuevo.';
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setLoading(true);
         try {
             await login(email, password);
             navigate('/account');
         } catch (err) {
-            setError(err.response?.status === 401 ? 'Credenciales incorrectas' : 'Error al iniciar sesión');
+            setError(getErrorMessage(err));
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -39,7 +52,12 @@ export default function Login() {
                             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mt-2">Inicia Sesión</h2>
                             <p className="text-gray-500 dark:text-gray-400 mt-1.5 text-sm">Bienvenido de nuevo</p>
                         </div>
-                        {error && <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-danger border border-red-100 dark:border-red-800 rounded text-sm">{error}</div>}
+                        {error && (
+                            <div role="alert" className="mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-danger border border-red-100 dark:border-red-800 rounded text-sm flex items-start gap-2">
+                                <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
+                                <span>{error}</span>
+                            </div>
+                        )}
                         <form onSubmit={handleSubmit}>
                             <div className="space-y-5">
                                 <div>
@@ -68,9 +86,14 @@ export default function Login() {
                                 </div>
                             </div>
                             <div className="mt-7">
-                                <button type="submit"
-                                    className="w-full py-2.5 text-sm text-white bg-primary rounded font-semibold hover:bg-primary-600 transition">
-                                    Ingresar
+                                <button type="submit" disabled={loading}
+                                    className="w-full py-2.5 text-sm text-white bg-primary rounded font-semibold hover:bg-primary-600 transition disabled:opacity-60 disabled:cursor-not-allowed">
+                                    {loading ? (
+                                        <span className="inline-flex items-center gap-2">
+                                            <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                                            Ingresando...
+                                        </span>
+                                    ) : 'Ingresar'}
                                 </button>
                             </div>
                         </form>
