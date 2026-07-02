@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import productService from '../services/productService';
 import cartService from '../services/cartService';
+import addressService, { formatAddress } from '../services/addressService';
 import Breadcrumb from '../components/Breadcrumb';
 import PayPalButton from '../components/PayPalButton';
 import Swal from 'sweetalert2';
@@ -14,14 +15,35 @@ export default function Checkout() {
     const { cart, cartTotalItems, cartGrandTotal, clearCart } = useCart();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [addresses, setAddresses] = useState([]);
+    const [selectedAddressId, setSelectedAddressId] = useState(null);
+    const [loadingAddresses, setLoadingAddresses] = useState(true);
 
     useEffect(() => {
         if (!isAuthenticated) { navigate('/login'); return; }
         if (cartTotalItems === 0 && cart.length === 0) { navigate('/cart'); return; }
     }, [isAuthenticated, cartTotalItems, cart.length, navigate]);
 
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        addressService.getAddresses()
+            .then(data => {
+                setAddresses(data);
+                // Preseleccionar la predeterminada (viene primera desde el backend)
+                const defaultAddr = data.find(a => a.isDefault) || data[0];
+                if (defaultAddr) setSelectedAddressId(defaultAddr.id);
+            })
+            .catch(() => setError('No se pudieron cargar tus direcciones'))
+            .finally(() => setLoadingAddresses(false));
+    }, [isAuthenticated]);
+
     const processOrder = async (orderStatus = 'PENDING', paypalData = null) => {
         if (!accountId) { setError('No se pudo obtener la cuenta. Inicia sesión de nuevo.'); return; }
+        if (!selectedAddressId) {
+            setError('Seleccioná una dirección de envío antes de continuar.');
+            Swal.fire('Falta la dirección', 'Agregá o seleccioná una dirección de envío para tu pedido.', 'warning');
+            return;
+        }
         setLoading(true); setError('');
         try {
             // Traer TODOS los ítems del carrito (no solo la página actual)
@@ -40,6 +62,7 @@ export default function Checkout() {
                 shopping,
                 amount: cartGrandTotal,
                 status: orderStatus,
+                addressId: selectedAddressId,
             });
 
             await clearCart();
@@ -108,10 +131,55 @@ export default function Checkout() {
                                     <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Teléfono</label>
                                     <input type="text" value={user?.phoneNumber || ''} readOnly className={fieldClass} />
                                 </div>
-                                <div>
-                                    <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Dirección</label>
-                                    <input type="text" value={user?.account?.address || ''} readOnly className={fieldClass} />
+                            </div>
+
+                            {/* Selector de dirección de envío */}
+                            <div className="mt-5">
+                                <div className="flex items-center justify-between mb-2">
+                                    <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Dirección de envío</label>
+                                    <Link to="/addresses" className="text-xs text-primary font-semibold hover:underline">
+                                        <i className="fa-solid fa-plus mr-1"></i>Gestionar direcciones
+                                    </Link>
                                 </div>
+                                {loadingAddresses ? (
+                                    <div className="text-sm text-gray-400 py-3">Cargando direcciones...</div>
+                                ) : addresses.length === 0 ? (
+                                    <div className="p-4 rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-700 dark:text-amber-400">
+                                        <i className="fa-solid fa-triangle-exclamation mr-2"></i>
+                                        No tenés direcciones guardadas.{' '}
+                                        <Link to="/addresses" className="font-semibold underline">Agregá una dirección</Link>{' '}
+                                        para poder completar tu pedido.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {addresses.map(addr => (
+                                            <label key={addr.id}
+                                                className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition
+                                                    ${selectedAddressId === addr.id
+                                                        ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                                                        : 'border-gray-200 dark:border-gray-600 hover:border-primary/40'}`}>
+                                                <input
+                                                    type="radio"
+                                                    name="shippingAddress"
+                                                    checked={selectedAddressId === addr.id}
+                                                    onChange={() => setSelectedAddressId(addr.id)}
+                                                    className="mt-1 accent-[var(--color-primary,#2563eb)]"
+                                                />
+                                                <div className="min-w-0 text-sm">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <span className="font-medium text-gray-700 dark:text-gray-200">{addr.addressLine1}</span>
+                                                        {addr.isDefault && (
+                                                            <span className="text-[10px] uppercase font-bold bg-primary text-white px-2 py-0.5 rounded-full">
+                                                                Predeterminada
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{formatAddress(addr)}</p>
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
 

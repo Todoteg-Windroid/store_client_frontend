@@ -5,9 +5,10 @@ import authService from '../services/authService';
 import Swal from 'sweetalert2';
 
 const NAV_ITEMS = [
-    { to: '/account',  icon: 'fa-regular fa-user',            label: 'Mi Perfil'          },
-    { to: '/orders',   icon: 'fa-solid fa-box',               label: 'Mis Pedidos'        },
-    { to: '/wishlist', icon: 'fa-regular fa-heart',           label: 'Lista de Deseados'  },
+    { to: '/account',   icon: 'fa-regular fa-user',           label: 'Mi Perfil'          },
+    { to: '/addresses', icon: 'fa-solid fa-location-dot',     label: 'Mis Direcciones'    },
+    { to: '/orders',    icon: 'fa-solid fa-box',              label: 'Mis Pedidos'        },
+    { to: '/wishlist',  icon: 'fa-regular fa-heart',          label: 'Lista de Deseados'  },
 ];
 
 export default function AccountLayout({ children, breadcrumb }) {

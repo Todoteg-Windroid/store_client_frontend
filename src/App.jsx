@@ -6,6 +6,7 @@ import Product from './pages/Product';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Account from './pages/Account';
+import Addresses from './pages/Addresses';
 import Wishlist from './pages/Wishlist';
 import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
@@ -28,6 +29,7 @@ export default function App() {
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
                     <Route path="account" element={<Account />} />
+                    <Route path="addresses" element={<Addresses />} />
                     <Route path="wishlist" element={<Wishlist />} />
                     <Route path="orders" element={<Orders />} />
                     <Route path="orders/:orderId" element={<OrderDetail />} />

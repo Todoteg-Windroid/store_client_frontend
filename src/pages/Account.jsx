@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/authService';
 import AccountLayout from '../components/AccountLayout';
@@ -23,9 +23,6 @@ export default function Account() {
             name: user.name || '',
             email: user.email || '',
             phoneNumber: user.phoneNumber || '',
-            street: '',
-            streetNumber: '',
-            distric: '',
         });
     }, [isAuthenticated, user, authLoading, navigate, refreshUser]);
 
@@ -35,11 +32,6 @@ export default function Account() {
             await authService.updateUser({
                 name: formData.name,
                 phoneNumber: formData.phoneNumber,
-                address: {
-                    street: formData.street,
-                    streetNumber: formData.streetNumber,
-                    distric: formData.distric,
-                },
             });
             setMessage({ text: 'Perfil actualizado correctamente', type: 'success' });
             setIsEditing(false);
@@ -115,62 +107,20 @@ export default function Account() {
                             className={`w-full px-4 py-2 mt-1 rounded-lg border dark:bg-gray-700 dark:text-gray-100 ${isEditing ? 'border-primary-50 bg-white focus:border-primary focus:ring-1 focus:ring-primary dark:border-gray-600' : 'border-gray-200 bg-gray-50 dark:border-gray-600'}`}
                         />
                     </div>
-                    {!isEditing ? (
-                        <div>
-                            <label className="text-sm text-gray-500 dark:text-gray-400">Dirección</label>
-                            <input
-                                type="text"
-                                value={user.account?.address || ''}
-                                readOnly
-                                className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
-                            />
+                    <div>
+                        <div className="flex items-center justify-between">
+                            <label className="text-sm text-gray-500 dark:text-gray-400">Dirección predeterminada</label>
+                            <Link to="/addresses" className="text-xs text-primary font-semibold hover:underline">
+                                <i className="fa-solid fa-location-dot mr-1"></i>Gestionar direcciones
+                            </Link>
                         </div>
-                    ) : (
-                        <>
-                            <div>
-                                <label className="text-sm text-gray-500 dark:text-gray-400">Dirección antigua</label>
-                                <input
-                                    type="text"
-                                    value={user.account?.address || 'Sin dirección'}
-                                    readOnly
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 text-gray-400 dark:text-gray-500 italic"
-                                />
-                            </div>
-                            <div className="md:col-span-2">
-                                <label className="text-sm font-semibold text-primary">Dirección nueva</label>
-                            </div>
-                            <div>
-                                <label className="text-sm text-gray-500 dark:text-gray-400">Calle</label>
-                                <input
-                                    type="text"
-                                    value={formData.street || ''}
-                                    onChange={e => setFormData({ ...formData, street: e.target.value })}
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-100 focus:border-primary focus:ring-1 focus:ring-primary"
-                                    placeholder="Ej: Calle 50a"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-sm text-gray-500 dark:text-gray-400">Número</label>
-                                <input
-                                    type="text"
-                                    value={formData.streetNumber || ''}
-                                    onChange={e => setFormData({ ...formData, streetNumber: e.target.value })}
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-100 focus:border-primary focus:ring-1 focus:ring-primary"
-                                    placeholder="Ej: #19b-22"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-sm text-gray-500 dark:text-gray-400">Barrio</label>
-                                <input
-                                    type="text"
-                                    value={formData.distric || ''}
-                                    onChange={e => setFormData({ ...formData, distric: e.target.value })}
-                                    className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-100 focus:border-primary focus:ring-1 focus:ring-primary"
-                                    placeholder="Ej: Campestre"
-                                />
-                            </div>
-                        </>
-                    )}
+                        <input
+                            type="text"
+                            value={user.account?.address || 'Sin dirección'}
+                            readOnly
+                            className="w-full px-4 py-2 mt-1 rounded-lg border border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300"
+                        />
+                    </div>
                 </div>
 
                 {isEditing && (

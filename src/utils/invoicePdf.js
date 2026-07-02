@@ -65,14 +65,17 @@ export async function downloadInvoicePDF(order, user) {
         doc.line(40, 88, pageW - 40, 88);
 
         // --- Bill to ---
+        // Los datos de entrega salen del snapshot de la orden (order.user),
+        // NUNCA de la dirección actual del usuario: la factura es un
+        // documento histórico y debe reflejar el envío tal como se hizo.
         autoTable(doc, {
             startY: 100,
             head: [['Facturar a']],
             body: [
-                [user?.name || 'Cliente'],
-                [user?.phoneNumber || ''],
+                [order.user?.name || user?.name || 'Cliente'],
+                [order.user?.phoneNumber || user?.phoneNumber || ''],
                 [user?.email || ''],
-                [user?.account?.address || ''],
+                [order.user?.address || ''],
             ].filter(row => row[0]),
             headStyles: { fillColor: blue, fontSize: 10, font: 'helvetica' },
             bodyStyles: { textColor: [0, 0, 0], fontSize: 9, cellPadding: 4 },

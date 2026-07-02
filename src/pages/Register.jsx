@@ -9,11 +9,20 @@ export default function Register() {
     const [name, setName] = useState('');
     const [password, setPassword] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
-    const [street, setStreet] = useState('');
-    const [streetNumber, setStreetNumber] = useState('');
-    const [distric, setDistric] = useState('');
+    const [address, setAddress] = useState({
+        country: 'Colombia',
+        addressLine1: '',
+        addressLine2: '',
+        city: '',
+        state: '',
+        postalCode: '',
+        district: '',
+    });
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+
+    const setAddressField = (field) => (e) =>
+        setAddress(prev => ({ ...prev, [field]: e.target.value }));
 
     useEffect(() => {
         if (isAuthenticated) navigate('/account');
@@ -22,10 +31,16 @@ export default function Register() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        // La dirección es opcional, pero si se empieza a llenar debe estar completa
+        const hasAddress = address.addressLine1.trim() !== '';
+        if (hasAddress && (!address.country.trim() || !address.city.trim())) {
+            setError('Para guardar la dirección, completá País, Dirección y Ciudad');
+            return;
+        }
         try {
             await register({
                 email, name, password, phoneNumber,
-                address: { street, streetNumber, distric },
+                address: hasAddress ? address : null,
                 account: { pointsPerPurchase: 0, isActive: true },
             });
             navigate('/account');
@@ -76,13 +91,21 @@ export default function Register() {
                                     <input type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} className={inputClass} placeholder="3001234567" />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Dirección de Envío</label>
+                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5 block">Dirección de Envío (opcional)</label>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                         <div className="md:col-span-2">
-                                            <input type="text" value={street} onChange={e => setStreet(e.target.value)} className={inputClass} placeholder="Calle" />
+                                            <input type="text" value={address.addressLine1} onChange={setAddressField('addressLine1')} className={inputClass} placeholder="Dirección (Ej: Carrera 7 #45-23)" />
                                         </div>
-                                        <input type="text" value={streetNumber} onChange={e => setStreetNumber(e.target.value)} className={inputClass} placeholder="Número" />
-                                        <input type="text" value={distric} onChange={e => setDistric(e.target.value)} className={inputClass} placeholder="Barrio" />
+                                        <div className="md:col-span-2">
+                                            <input type="text" value={address.addressLine2} onChange={setAddressField('addressLine2')} className={inputClass} placeholder="Apto, suite, torre... (opcional)" />
+                                        </div>
+                                        <input type="text" value={address.country} onChange={setAddressField('country')} className={inputClass} placeholder="País" />
+                                        <input type="text" value={address.city} onChange={setAddressField('city')} className={inputClass} placeholder="Ciudad" />
+                                        <input type="text" value={address.state} onChange={setAddressField('state')} className={inputClass} placeholder="Estado / Departamento" />
+                                        <input type="text" value={address.postalCode} onChange={setAddressField('postalCode')} className={inputClass} placeholder="Código postal" />
+                                        <div className="md:col-span-2">
+                                            <input type="text" value={address.district} onChange={setAddressField('district')} className={inputClass} placeholder="Barrio / Distrito (opcional)" />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
