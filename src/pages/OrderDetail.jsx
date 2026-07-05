@@ -113,9 +113,19 @@ export default function OrderDetail() {
                                 <i className="fa-solid fa-phone mr-2 text-xs"></i>{order.user.phoneNumber}
                             </p>
                         )}
+                        {order.deliveryMethodLabel && (
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                <i className="fa-solid fa-truck mr-2 text-xs"></i>{order.deliveryMethodLabel}
+                            </p>
+                        )}
                         {order.user?.address && (
                             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                                 <i className="fa-solid fa-house mr-2 text-xs"></i>{order.user.address}
+                            </p>
+                        )}
+                        {order.deliveryMethod === 'TO_ARRANGE' && (
+                            <p className="text-xs text-primary mt-2">
+                                <i className="fa-solid fa-comments mr-1"></i>Coordiná la entrega con la tienda por el chat.
                             </p>
                         )}
                     </div>

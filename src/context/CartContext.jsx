@@ -29,7 +29,8 @@ export function CartProvider({ children }) {
                     slug: i.slug,
                     quantity: i.quantity,
                     variantDetails: i.variantDetails,
-                    stock: i.stock
+                    stock: i.stock,
+                    requiresShipping: i.requiresShipping
                 }));
             setCart(items);
             setCartPage(data.number ?? page);

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import productService from '../services/productService';
 import cartService from '../services/cartService';
+import configService from '../services/configService';
 import addressService, { formatAddress } from '../services/addressService';
 import Breadcrumb from '../components/Breadcrumb';
 import PayPalButton from '../components/PayPalButton';
@@ -18,6 +19,14 @@ export default function Checkout() {
     const [addresses, setAddresses] = useState([]);
     const [selectedAddressId, setSelectedAddressId] = useState(null);
     const [loadingAddresses, setLoadingAddresses] = useState(true);
+
+    // Formas de entrega que ofrece la tienda + si el carrito necesita entrega física
+    const [deliveryMethods, setDeliveryMethods] = useState([]);
+    const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState(null);
+    const [cartRequiresShipping, setCartRequiresShipping] = useState(false);
+
+    const selectedMethodObj = deliveryMethods.find(m => m.code === selectedDeliveryMethod);
+    const needsAddress = cartRequiresShipping && selectedMethodObj?.requiresAddress;
 
     useEffect(() => {
         if (!isAuthenticated) { navigate('/login'); return; }
@@ -37,15 +46,40 @@ export default function Checkout() {
             .finally(() => setLoadingAddresses(false));
     }, [isAuthenticated]);
 
+    // Config de la tienda + si algún ítem del carrito COMPLETO necesita envío.
+    // Se mira todo el carrito (no solo la página visible) para no equivocarnos.
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        Promise.all([configService.getConfig(), cartService.getAllCartItems()])
+            .then(([config, items]) => {
+                const methods = config.deliveryMethods || [];
+                setDeliveryMethods(methods);
+                const requiresShipping = items.some(i => i.requiresShipping !== false);
+                setCartRequiresShipping(requiresShipping);
+                // Preseleccionar la primera forma de entrega que ofrece la tienda
+                if (requiresShipping && methods.length > 0) {
+                    setSelectedDeliveryMethod(methods[0].code);
+                }
+            })
+            .catch(() => setError('No se pudo cargar la configuración de entrega'));
+    }, [isAuthenticated]);
+
     /**
-     * Arma el payload que espera el backend: solo QUÉ se compra y A DÓNDE
-     * se envía. El monto, el precio y el estado los calcula el servidor.
+     * Arma el payload que espera el backend: QUÉ se compra, CÓMO se entrega
+     * y (si aplica) A DÓNDE. El monto, el precio y el estado los pone el servidor.
      */
     const buildOrderPayload = async () => {
-        if (!selectedAddressId) {
-            setError('Seleccioná una dirección de envío antes de continuar.');
-            Swal.fire('Falta la dirección', 'Agregá o seleccioná una dirección de envío para tu pedido.', 'warning');
-            throw new Error('Falta la dirección de envío');
+        if (cartRequiresShipping) {
+            if (!selectedDeliveryMethod) {
+                setError('Elegí una forma de entrega antes de continuar.');
+                Swal.fire('Falta la forma de entrega', 'Seleccioná cómo querés recibir tu pedido.', 'warning');
+                throw new Error('Falta la forma de entrega');
+            }
+            if (needsAddress && !selectedAddressId) {
+                setError('Seleccioná una dirección de envío antes de continuar.');
+                Swal.fire('Falta la dirección', 'Agregá o seleccioná una dirección de envío para tu pedido.', 'warning');
+                throw new Error('Falta la dirección de envío');
+            }
         }
         // Traer TODOS los ítems del carrito (no solo la página actual)
         const allItems = isAuthenticated
@@ -57,7 +91,9 @@ export default function Checkout() {
                 product: item.variantId,
                 quantity: item.quantity,
             })),
-            addressId: selectedAddressId,
+            // Solo el envío a domicilio lleva dirección; el resto se coordina.
+            addressId: needsAddress ? selectedAddressId : null,
+            deliveryMethod: cartRequiresShipping ? selectedDeliveryMethod : null,
         };
     };
 
@@ -106,13 +142,19 @@ export default function Checkout() {
         if (msg.includes('Stock insuficiente')) {
             setError(msg);
             Swal.fire('Error', msg, 'error');
-        } else if (!msg.includes('Falta la dirección')) {
+        } else if (!msg.includes('Falta la dirección') && !msg.includes('Falta la forma de entrega')) {
             setError(fallback);
             Swal.fire('Error', fallback, 'error');
         }
     };
 
     const fieldClass = "w-full px-3 py-2 mt-1 text-sm rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300";
+
+    const methodIcon = (code) => {
+        if (code === 'SHIPPING') return 'fa-solid fa-truck';
+        if (code === 'PICKUP') return 'fa-solid fa-store';
+        return 'fa-solid fa-comments';
+    };
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
@@ -131,7 +173,7 @@ export default function Checkout() {
                     {/* Columna Izquierda: Formulario + PayPal */}
                     <div className="md:col-span-2 space-y-6">
                         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 p-6">
-                            <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200 mb-4">Información de Envío</h3>
+                            <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200 mb-4">Datos de contacto</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Nombre</label>
@@ -147,54 +189,100 @@ export default function Checkout() {
                                 </div>
                             </div>
 
-                            {/* Selector de dirección de envío */}
-                            <div className="mt-5">
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Dirección de envío</label>
-                                    <Link to="/addresses" className="text-xs text-primary font-semibold hover:underline">
-                                        <i className="fa-solid fa-plus mr-1"></i>Gestionar direcciones
-                                    </Link>
-                                </div>
-                                {loadingAddresses ? (
-                                    <div className="text-sm text-gray-400 py-3">Cargando direcciones...</div>
-                                ) : addresses.length === 0 ? (
-                                    <div className="p-4 rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-700 dark:text-amber-400">
-                                        <i className="fa-solid fa-triangle-exclamation mr-2"></i>
-                                        No tenés direcciones guardadas.{' '}
-                                        <Link to="/addresses" className="font-semibold underline">Agregá una dirección</Link>{' '}
-                                        para poder completar tu pedido.
-                                    </div>
-                                ) : (
+                            {/* Forma de entrega: solo si el carrito tiene algo físico */}
+                            {cartRequiresShipping ? (
+                                <div className="mt-6">
+                                    <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide mb-2 block">Forma de entrega</label>
                                     <div className="space-y-2">
-                                        {addresses.map(addr => (
-                                            <label key={addr.id}
+                                        {deliveryMethods.map(m => (
+                                            <label key={m.code}
                                                 className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition
-                                                    ${selectedAddressId === addr.id
+                                                    ${selectedDeliveryMethod === m.code
                                                         ? 'border-primary bg-primary/5 dark:bg-primary/10'
                                                         : 'border-gray-200 dark:border-gray-600 hover:border-primary/40'}`}>
                                                 <input
                                                     type="radio"
-                                                    name="shippingAddress"
-                                                    checked={selectedAddressId === addr.id}
-                                                    onChange={() => setSelectedAddressId(addr.id)}
+                                                    name="deliveryMethod"
+                                                    checked={selectedDeliveryMethod === m.code}
+                                                    onChange={() => setSelectedDeliveryMethod(m.code)}
                                                     className="mt-1 accent-[var(--color-primary,#2563eb)]"
                                                 />
                                                 <div className="min-w-0 text-sm">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="font-medium text-gray-700 dark:text-gray-200">{addr.addressLine1}</span>
-                                                        {addr.isDefault && (
-                                                            <span className="text-[10px] uppercase font-bold bg-primary text-white px-2 py-0.5 rounded-full">
-                                                                Predeterminada
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{formatAddress(addr)}</p>
+                                                    <span className="font-medium text-gray-700 dark:text-gray-200">
+                                                        <i className={`${methodIcon(m.code)} mr-2 text-primary`}></i>{m.label}
+                                                    </span>
+                                                    {m.code === 'TO_ARRANGE' && (
+                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                            Coordinás el lugar y la fecha con la tienda por el chat después de la compra.
+                                                        </p>
+                                                    )}
+                                                    {m.code === 'PICKUP' && (
+                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                            Retirás tu pedido en el local de la tienda.
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </label>
                                         ))}
                                     </div>
-                                )}
-                            </div>
+
+                                    {/* Selector de dirección: solo cuando el método la necesita */}
+                                    {needsAddress && (
+                                        <div className="mt-5">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <label className="text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold tracking-wide">Dirección de envío</label>
+                                                <Link to="/addresses" className="text-xs text-primary font-semibold hover:underline">
+                                                    <i className="fa-solid fa-plus mr-1"></i>Gestionar direcciones
+                                                </Link>
+                                            </div>
+                                            {loadingAddresses ? (
+                                                <div className="text-sm text-gray-400 py-3">Cargando direcciones...</div>
+                                            ) : addresses.length === 0 ? (
+                                                <div className="p-4 rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-700 dark:text-amber-400">
+                                                    <i className="fa-solid fa-triangle-exclamation mr-2"></i>
+                                                    No tenés direcciones guardadas.{' '}
+                                                    <Link to="/addresses" className="font-semibold underline">Agregá una dirección</Link>{' '}
+                                                    para poder completar tu pedido.
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {addresses.map(addr => (
+                                                        <label key={addr.id}
+                                                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition
+                                                                ${selectedAddressId === addr.id
+                                                                    ? 'border-primary bg-primary/5 dark:bg-primary/10'
+                                                                    : 'border-gray-200 dark:border-gray-600 hover:border-primary/40'}`}>
+                                                            <input
+                                                                type="radio"
+                                                                name="shippingAddress"
+                                                                checked={selectedAddressId === addr.id}
+                                                                onChange={() => setSelectedAddressId(addr.id)}
+                                                                className="mt-1 accent-[var(--color-primary,#2563eb)]"
+                                                            />
+                                                            <div className="min-w-0 text-sm">
+                                                                <div className="flex items-center gap-2 flex-wrap">
+                                                                    <span className="font-medium text-gray-700 dark:text-gray-200">{addr.addressLine1}</span>
+                                                                    {addr.isDefault && (
+                                                                        <span className="text-[10px] uppercase font-bold bg-primary text-white px-2 py-0.5 rounded-full">
+                                                                            Predeterminada
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{formatAddress(addr)}</p>
+                                                            </div>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="mt-6 p-4 rounded-lg border border-primary/10 bg-primary/5 dark:bg-primary/10 text-sm text-gray-600 dark:text-gray-300">
+                                    <i className="fa-solid fa-cloud-arrow-down mr-2 text-primary"></i>
+                                    Tu pedido es digital: no requiere entrega física ni dirección de envío.
+                                </div>
+                            )}
                         </div>
 
                         {/* PayPal Seccion - Movida a la izquierda */}
@@ -261,7 +349,7 @@ export default function Checkout() {
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div className="p-4 bg-primary/5 dark:bg-primary/10 border border-primary/10 rounded-lg">
                             <p className="text-[11px] text-gray-500 dark:text-gray-400 text-center leading-relaxed">
                                 <i className="fa-solid fa-shield-halved mr-1 text-primary"></i>
