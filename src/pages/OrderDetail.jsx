@@ -125,11 +125,21 @@ export default function OrderDetail() {
                                 <i className="fa-solid fa-house mr-2 text-xs"></i>{order.user.address}
                             </p>
                         )}
-                        {order.deliveryMethod === 'TO_ARRANGE' && (
+                        {/* Pedido digital: sin método de entrega ni dirección física */}
+                        {!order.deliveryMethod && !order.user?.address && (
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                <i className="fa-solid fa-cloud-arrow-down mr-2 text-xs"></i>Entrega digital
+                            </p>
+                        )}
+                        {/* Chat con la tienda: para "acordar por chat" y para pedidos digitales */}
+                        {(order.deliveryMethod === 'TO_ARRANGE' || (!order.deliveryMethod && !order.user?.address)) && (
                             <button
                                 onClick={openChat}
                                 className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-                                <i className="fa-solid fa-comments"></i>Coordiná la entrega con la tienda por el chat
+                                <i className="fa-solid fa-comments"></i>
+                                {order.deliveryMethod === 'TO_ARRANGE'
+                                    ? 'Coordiná la entrega con la tienda por el chat'
+                                    : 'Coordiná el acceso a tu compra con la tienda por el chat'}
                             </button>
                         )}
                     </div>
