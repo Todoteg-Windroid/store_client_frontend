@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useChat } from '../context/ChatContext';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -11,6 +12,7 @@ export default function OrderDetail() {
     const { orderId } = useParams();
     const navigate = useNavigate();
     const { isAuthenticated, user, loading: authLoading } = useAuth();
+    const { openChat } = useChat();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
@@ -124,9 +126,11 @@ export default function OrderDetail() {
                             </p>
                         )}
                         {order.deliveryMethod === 'TO_ARRANGE' && (
-                            <p className="text-xs text-primary mt-2">
-                                <i className="fa-solid fa-comments mr-1"></i>Coordiná la entrega con la tienda por el chat.
-                            </p>
+                            <button
+                                onClick={openChat}
+                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+                                <i className="fa-solid fa-comments"></i>Coordiná la entrega con la tienda por el chat
+                            </button>
                         )}
                     </div>
                     <div className="border border-gray-100 dark:border-gray-700 rounded-xl p-4">
