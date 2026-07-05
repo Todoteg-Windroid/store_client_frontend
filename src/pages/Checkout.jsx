@@ -137,6 +137,11 @@ export default function Checkout() {
         showOrderError(err, 'Hubo un error con el pago de PayPal. Por favor intenta de nuevo.');
     };
 
+    // El usuario cerró el popup sin pagar: el backend ya canceló la orden.
+    const handlePayPalCancelled = () => {
+        setError('Cancelaste el pago. Podés volver a intentarlo cuando quieras.');
+    };
+
     const showOrderError = (err, fallback = 'Error al procesar el pedido. Intenta de nuevo.') => {
         const msg = err?.response?.data?.message || err?.message || '';
         if (msg.includes('Stock insuficiente')) {
@@ -296,6 +301,7 @@ export default function Checkout() {
                                     getPayload={buildOrderPayload}
                                     onSuccess={handlePayPalSuccess}
                                     onError={handlePayPalError}
+                                    onCancelled={handlePayPalCancelled}
                                 />
                             </div>
                             <div className="mt-4 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-4">

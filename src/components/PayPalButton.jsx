@@ -13,15 +13,15 @@ const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
  * @param getPayload  async () => ({ shopping, addressId }) — puede lanzar
  *                    un Error con mensaje para abortar (ej. sin dirección).
  */
-export default function PayPalButton({ getPayload, onSuccess, onError }) {
+export default function PayPalButton({ getPayload, onSuccess, onError, onCancelled }) {
     const paypalRef = useRef();
     const [scriptLoaded, setScriptLoaded] = useState(false);
 
     // Refs para usar siempre la última versión de los callbacks sin
     // re-renderizar los botones de PayPal en cada render del padre
-    const callbacksRef = useRef({ getPayload, onSuccess, onError });
+    const callbacksRef = useRef({ getPayload, onSuccess, onError, onCancelled });
     useEffect(() => {
-        callbacksRef.current = { getPayload, onSuccess, onError };
+        callbacksRef.current = { getPayload, onSuccess, onError, onCancelled };
     });
 
     useEffect(() => {
@@ -61,6 +61,16 @@ export default function PayPalButton({ getPayload, onSuccess, onError }) {
                     console.error("Error capturando el pago:", err);
                     callbacksRef.current.onError?.(err);
                 }
+            },
+            onCancel: async (data) => {
+                // El usuario cerró el popup sin pagar: cancelamos la orden
+                // para que no quede colgada como PENDING y se libere el stock.
+                try {
+                    if (data?.orderID) await paymentService.cancelPayPalOrder(data.orderID);
+                } catch (err) {
+                    console.error("Error cancelando la orden de PayPal:", err);
+                }
+                callbacksRef.current.onCancelled?.();
             },
             onError: (err) => {
                 console.error("Error en PayPal Button:", err);

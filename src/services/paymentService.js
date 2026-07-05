@@ -18,6 +18,11 @@ const paymentService = {
         const { data } = await api.post(`/user/payments/paypal/${paypalOrderId}/capture`);
         return data;
     },
+
+    // El cliente cerró el popup sin pagar: cancela la orden y libera el stock.
+    cancelPayPalOrder: async (paypalOrderId) => {
+        await api.post(`/user/payments/paypal/${paypalOrderId}/cancel`);
+    },
 };
 
 export default paymentService;
