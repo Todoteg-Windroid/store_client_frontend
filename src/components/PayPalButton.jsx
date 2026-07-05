@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
+import paymentService from '../services/paymentService';
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
-const CONVERSION_RATE = parseFloat(import.meta.env.VITE_PAYPAL_CONVERSION_RATE || '4200');
 
-export default function PayPalButton({ amount, onSuccess, onError, description = "Compra en Kiogloss" }) {
+/**
+ * Botón de PayPal con flujo server-side:
+ * - createOrder: le pide al BACKEND que cree la orden (él calcula el monto
+ *   desde la BD y lo convierte a USD). El navegador solo recibe el ID.
+ * - onApprove: le pide al BACKEND que capture; la orden se confirma solo
+ *   si PayPal verifica el pago del lado del servidor.
+ *
+ * @param getPayload  async () => ({ shopping, addressId }) — puede lanzar
+ *                    un Error con mensaje para abortar (ej. sin dirección).
+ */
+export default function PayPalButton({ getPayload, onSuccess, onError }) {
     const paypalRef = useRef();
     const [scriptLoaded, setScriptLoaded] = useState(false);
+
+    // Refs para usar siempre la última versión de los callbacks sin
+    // re-renderizar los botones de PayPal en cada render del padre
+    const callbacksRef = useRef({ getPayload, onSuccess, onError });
+    useEffect(() => {
+        callbacksRef.current = { getPayload, onSuccess, onError };
+    });
 
     useEffect(() => {
         if (window.paypal) {
@@ -31,39 +48,23 @@ export default function PayPalButton({ amount, onSuccess, onError, description =
         paypalRef.current.innerHTML = "";
 
         window.paypal.Buttons({
-            createOrder: (data, actions) => {
-                const usdAmount = (amount / CONVERSION_RATE).toFixed(2);
-                console.log(`Convirtiendo COP ${amount} a USD ${usdAmount} (Tasa: ${CONVERSION_RATE})`);
-                
-                return actions.order.create({
-                    purchase_units: [
-                        {
-                            description: description,
-                            amount: {
-                                currency_code: "USD",
-                                value: usdAmount
-                            }
-                        }
-                    ],
-                    application_context: {
-                        brand_name: "Kiogloss Ecommerce",
-                        shipping_preference: "NO_SHIPPING"
-                    }
-                });
+            createOrder: async () => {
+                const payload = await callbacksRef.current.getPayload();
+                const { paypalOrderId } = await paymentService.createPayPalOrder(payload);
+                return paypalOrderId;
             },
-            onApprove: async (data, actions) => {
+            onApprove: async (data) => {
                 try {
-                    const order = await actions.order.capture();
-                    console.log("Pago capturado con éxito:", order);
-                    if (onSuccess) onSuccess(order);
+                    const result = await paymentService.capturePayPalOrder(data.orderID);
+                    callbacksRef.current.onSuccess?.(result);
                 } catch (err) {
                     console.error("Error capturando el pago:", err);
-                    if (onError) onError(err);
+                    callbacksRef.current.onError?.(err);
                 }
             },
             onError: (err) => {
                 console.error("Error en PayPal Button:", err);
-                if (onError) onError(err);
+                callbacksRef.current.onError?.(err);
             },
             style: {
                 layout: 'vertical',
@@ -72,7 +73,7 @@ export default function PayPalButton({ amount, onSuccess, onError, description =
                 label: 'pay'
             }
         }).render(paypalRef.current);
-    }, [scriptLoaded, amount, onSuccess, onError, description]);
+    }, [scriptLoaded]);
 
     return (
         <div ref={paypalRef} className="w-full min-h-[150px]">

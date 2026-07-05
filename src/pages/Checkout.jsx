@@ -11,7 +11,7 @@ import Swal from 'sweetalert2';
 
 export default function Checkout() {
     const navigate = useNavigate();
-    const { isAuthenticated, user, accountId } = useAuth();
+    const { isAuthenticated, user } = useAuth();
     const { cart, cartTotalItems, cartGrandTotal, clearCart } = useCart();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -37,39 +37,41 @@ export default function Checkout() {
             .finally(() => setLoadingAddresses(false));
     }, [isAuthenticated]);
 
-    const processOrder = async (orderStatus = 'PENDING', paypalData = null) => {
-        if (!accountId) { setError('No se pudo obtener la cuenta. Inicia sesión de nuevo.'); return; }
+    /**
+     * Arma el payload que espera el backend: solo QUÉ se compra y A DÓNDE
+     * se envía. El monto, el precio y el estado los calcula el servidor.
+     */
+    const buildOrderPayload = async () => {
         if (!selectedAddressId) {
             setError('Seleccioná una dirección de envío antes de continuar.');
             Swal.fire('Falta la dirección', 'Agregá o seleccioná una dirección de envío para tu pedido.', 'warning');
-            return;
+            throw new Error('Falta la dirección de envío');
         }
-        setLoading(true); setError('');
-        try {
-            // Traer TODOS los ítems del carrito (no solo la página actual)
-            const allItems = isAuthenticated
-                ? await cartService.getAllCartItems()
-                : cart;
+        // Traer TODOS los ítems del carrito (no solo la página actual)
+        const allItems = isAuthenticated
+            ? await cartService.getAllCartItems()
+            : cart;
 
-            const shopping = allItems.map(item => ({
+        return {
+            shopping: allItems.map(item => ({
                 product: item.variantId,
                 quantity: item.quantity,
-                price: item.price,
-            }));
-            
-            await productService.createOrder({
-                account: accountId,
-                shopping,
-                amount: cartGrandTotal,
-                status: orderStatus,
-                addressId: selectedAddressId,
-            });
+            })),
+            addressId: selectedAddressId,
+        };
+    };
 
+    // "Pagar después": crea la orden en estado PENDING (lo decide el servidor)
+    const processOrder = async () => {
+        setLoading(true); setError('');
+        try {
+            const payload = await buildOrderPayload();
+            await productService.createOrder(payload);
             await clearCart();
-            
+
             Swal.fire({
                 title: '¡Enhorabuena!',
-                text: orderStatus === 'PROCESSING' ? 'Tu pago fue procesado y el pedido ha sido creado.' : 'Pedido realizado correctamente.',
+                text: 'Pedido realizado correctamente.',
                 icon: 'success',
                 confirmButtonColor: '#3085d6',
             });
@@ -77,25 +79,37 @@ export default function Checkout() {
             navigate('/orders');
         } catch (err) {
             console.error('Error creating order', err);
-            const msg = err?.response?.data?.message || err?.message || '';
-            if (msg.includes('Stock insuficiente')) {
-                setError(msg);
-                Swal.fire('Error', msg, 'error');
-            } else {
-                setError('Error al procesar el pedido. Intenta de nuevo.');
-                Swal.fire('Error', 'No se pudo crear el pedido.', 'error');
-            }
+            showOrderError(err);
         } finally {
             setLoading(false);
         }
     };
 
-    const handlePayPalSuccess = (paypalOrder) => {
-        processOrder('PROCESSING', paypalOrder);
+    // El backend ya capturó y verificó el pago; acá solo actualizamos la UI
+    const handlePayPalSuccess = async () => {
+        await clearCart();
+        Swal.fire({
+            title: '¡Enhorabuena!',
+            text: 'Tu pago fue procesado y el pedido ha sido creado.',
+            icon: 'success',
+            confirmButtonColor: '#3085d6',
+        });
+        navigate('/orders');
     };
 
     const handlePayPalError = (err) => {
-        setError('Hubo un error con el pago de PayPal. Por favor intenta de nuevo.');
+        showOrderError(err, 'Hubo un error con el pago de PayPal. Por favor intenta de nuevo.');
+    };
+
+    const showOrderError = (err, fallback = 'Error al procesar el pedido. Intenta de nuevo.') => {
+        const msg = err?.response?.data?.message || err?.message || '';
+        if (msg.includes('Stock insuficiente')) {
+            setError(msg);
+            Swal.fire('Error', msg, 'error');
+        } else if (!msg.includes('Falta la dirección')) {
+            setError(fallback);
+            Swal.fire('Error', fallback, 'error');
+        }
     };
 
     const fieldClass = "w-full px-3 py-2 mt-1 text-sm rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300";
@@ -190,17 +204,16 @@ export default function Checkout() {
                                 Pagar con PayPal
                             </h4>
                             <div className="max-w-full">
-                                <PayPalButton 
-                                    amount={cartGrandTotal}
+                                <PayPalButton
+                                    getPayload={buildOrderPayload}
                                     onSuccess={handlePayPalSuccess}
                                     onError={handlePayPalError}
-                                    description={`Pedido de ${user?.name} - Kiogloss`}
                                 />
                             </div>
                             <div className="mt-4 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-4">
                                 <span className="text-xs text-gray-400 italic">* El total se convertirá a USD para procesar con PayPal</span>
                                 <button
-                                    onClick={() => processOrder('PENDING')}
+                                    onClick={() => processOrder()}
                                     disabled={loading}
                                     className="text-primary hover:text-primary-600 text-xs font-bold transition disabled:opacity-50 uppercase tracking-tight">
                                     {loading ? 'Procesando...' : 'O pagar después'}
