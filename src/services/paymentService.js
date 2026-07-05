@@ -6,8 +6,10 @@ import api from './api';
  */
 const paymentService = {
     // Paso 1: crea la orden local + la orden PayPal. Devuelve { paypalOrderId }
-    createPayPalOrder: async ({ shopping, addressId }) => {
-        const { data } = await api.post('/user/payments/paypal', { shopping, addressId });
+    // Reenvía el payload COMPLETO (shopping, addressId, deliveryMethod) sin
+    // desarmarlo, para no perder campos cuando el checkout agregue más.
+    createPayPalOrder: async (payload) => {
+        const { data } = await api.post('/user/payments/paypal', payload);
         return data;
     },
 
