@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 import cartService from '../services/cartService';
 import configService from '../services/configService';
@@ -14,6 +15,7 @@ export default function Checkout() {
     const navigate = useNavigate();
     const { isAuthenticated, user } = useAuth();
     const { cart, cartTotalItems, cartGrandTotal, clearCart } = useCart();
+    const { formatPrice, currency } = useConfig();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [addresses, setAddresses] = useState([]);
@@ -305,7 +307,9 @@ export default function Checkout() {
                                 />
                             </div>
                             <div className="mt-4 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-4">
-                                <span className="text-xs text-gray-400 italic">* El total se convertirá a USD para procesar con PayPal</span>
+                                <span className="text-xs text-gray-400 italic">
+                                    {currency === 'USD' ? ' ' : '* El total se convertirá a USD para procesar con PayPal'}
+                                </span>
                                 <button
                                     onClick={() => processOrder()}
                                     disabled={loading}
@@ -335,7 +339,7 @@ export default function Checkout() {
                                             </span>
                                         </div>
                                         <span className="whitespace-nowrap text-xs font-semibold text-gray-700 dark:text-gray-200">
-                                            COP {(item.price * item.quantity).toLocaleString()}
+                                            {formatPrice(item.price * item.quantity)}
                                         </span>
                                     </div>
                                 ))}
@@ -343,7 +347,7 @@ export default function Checkout() {
                             <div className="pt-4 space-y-2">
                                 <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
                                     <span>Subtotal</span>
-                                    <span>COP {cartGrandTotal.toLocaleString()}</span>
+                                    <span>{formatPrice(cartGrandTotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
                                     <span>Envío</span>
@@ -351,7 +355,7 @@ export default function Checkout() {
                                 </div>
                                 <div className="flex justify-between pt-2 font-bold text-gray-800 dark:text-gray-100 text-base border-t border-gray-50 dark:border-gray-700">
                                     <span>Total</span>
-                                    <span className="text-primary">COP {cartGrandTotal.toLocaleString()}</span>
+                                    <span className="text-primary">{formatPrice(cartGrandTotal)}</span>
                                 </div>
                             </div>
                         </div>

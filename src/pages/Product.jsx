@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useChat } from '../context/ChatContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 import Breadcrumb from '../components/Breadcrumb';
 import ProductCard from '../components/ProductCard';
@@ -14,6 +15,7 @@ export default function Product() {
     const { isAuthenticated, user, accountId, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
     const { addToCart, cart } = useCart();
     const { openProductChat } = useChat();
+    const { formatPrice } = useConfig();
 
     const [product, setProduct] = useState(null);
     const [relatedProducts, setRelatedProducts] = useState([]);
@@ -366,7 +368,7 @@ export default function Product() {
 
                         {/* Price */}
                         <div className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
-                            COP {Number(product.price).toLocaleString()}
+                            {formatPrice(product.price)}
                         </div>
 
                         {/* Ficha Técnica */}

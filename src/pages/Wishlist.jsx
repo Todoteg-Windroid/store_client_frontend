@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -8,6 +9,7 @@ import Breadcrumb from '../components/Breadcrumb';
 export default function Wishlist() {
     const navigate = useNavigate();
     const { isAuthenticated, loading: authLoading, removeFavoriteId } = useAuth();
+    const { formatPrice } = useConfig();
     const [favorites, setFavorites] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(0);
@@ -109,7 +111,7 @@ export default function Wishlist() {
                                     </div>
                                 </div>
                                 <div className="md:col-span-2 text-center text-gray-700 dark:text-gray-300 font-semibold">
-                                    COP {fav.price}
+                                    {formatPrice(fav.price)}
                                 </div>
                                 <div className="md:col-span-3 text-center">
                                     <button

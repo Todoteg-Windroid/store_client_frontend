@@ -1,4 +1,6 @@
 // Generador de factura PDF — compartido entre Orders (acción rápida) y OrderDetail
+import { formatPrice } from './currency';
+
 const loadImageAsBase64 = (url) => {
     return new Promise((resolve) => {
         const img = new Image();
@@ -16,7 +18,7 @@ const loadImageAsBase64 = (url) => {
     });
 };
 
-export async function downloadInvoicePDF(order, user) {
+export async function downloadInvoicePDF(order, user, currency = 'COP') {
     try {
         const { jsPDF } = await import('jspdf');
         const { autoTable } = await import('jspdf-autotable');
@@ -105,8 +107,8 @@ export async function downloadInvoicePDF(order, user) {
         const products = (order.shopping || []).map(item => ({
             descripcion: (item.name || item.title || 'Producto') + (item.variantDetails ? `\n${item.variantDetails}` : ''),
             cantidad: item.quantity || 1,
-            precioUnitario: `COP ${Number(item.price).toLocaleString('es-CO')}`,
-            importe: `COP ${(Number(item.price) * (item.quantity || 1)).toLocaleString('es-CO')}`,
+            precioUnitario: formatPrice(item.price, currency),
+            importe: formatPrice(Number(item.price) * (item.quantity || 1), currency),
         }));
 
         autoTable(doc, {
@@ -138,9 +140,9 @@ export async function downloadInvoicePDF(order, user) {
         autoTable(doc, {
             startY: totalsY,
             body: [
-                ['Subtotal', `COP ${subtotal.toLocaleString('es-CO')}`],
+                ['Subtotal', formatPrice(subtotal, currency)],
                 ['Envío', 'Gratis'],
-                ['TOTAL', `COP ${subtotal.toLocaleString('es-CO')}`],
+                ['TOTAL', formatPrice(subtotal, currency)],
             ],
             tableWidth: 220,
             margin: { left: pageW - 260 },

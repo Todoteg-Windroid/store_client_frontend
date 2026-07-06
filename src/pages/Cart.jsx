@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useConfig } from '../context/ConfigContext';
 import Breadcrumb from '../components/Breadcrumb';
 
 export default function Cart() {
     const navigate = useNavigate();
     const { cart, cartPage, cartTotalPages, cartTotalItems, cartGrandTotal, goToCartPage, updateQty, removeItem, clearCart } = useCart();
+    const { formatPrice } = useConfig();
 
     const isPaged = cartTotalPages > 1;
 
@@ -41,7 +43,7 @@ export default function Cart() {
                                     <div className="flex-1 min-w-0">
                                         <Link to={`/product/${item.slug}`} className="text-sm font-medium text-gray-800 dark:text-gray-100 hover:text-primary truncate block">{item.name}</Link>
                                         {item.variantDetails && <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{item.variantDetails}</p>}
-                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">COP {Number(item.price).toLocaleString()}</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{formatPrice(item.price)}</p>
                                     </div>
                                     <div className="flex items-center border border-gray-200 dark:border-gray-600 rounded overflow-hidden">
                                         <button onClick={() => updateQty(item, -1)} className="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-sm">−</button>
@@ -52,7 +54,7 @@ export default function Cart() {
                                             title={item.stock != null && item.quantity >= item.stock ? `Stock máximo: ${item.stock}` : undefined}
                                             className="w-8 h-8 flex items-center justify-center text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent dark:disabled:hover:bg-transparent">+</button>
                                     </div>
-                                    <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm min-w-[90px] text-right">COP {(item.price * item.quantity).toLocaleString()}</span>
+                                    <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm min-w-[90px] text-right">{formatPrice(item.price * item.quantity)}</span>
                                     <button onClick={() => removeItem(item)} className="text-gray-300 dark:text-gray-600 hover:text-danger transition p-1">
                                         <i className="fa-solid fa-trash text-sm"></i>
                                     </button>
@@ -87,7 +89,7 @@ export default function Cart() {
                             <div className="space-y-2 border-b border-gray-100 dark:border-gray-700 pb-4 text-sm">
                                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Subtotal ({cartTotalItems} ítems)</span>
-                                    <span>COP {cartGrandTotal.toLocaleString()}</span>
+                                    <span>{formatPrice(cartGrandTotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
                                     <span>Envío</span>
@@ -96,7 +98,7 @@ export default function Cart() {
                             </div>
                             <div className="flex justify-between mt-4 font-bold text-gray-800 dark:text-gray-100">
                                 <span>Total</span>
-                                <span>COP {cartGrandTotal.toLocaleString()}</span>
+                                <span>{formatPrice(cartGrandTotal)}</span>
                             </div>
                             <button
                                 onClick={() => navigate('/checkout')}

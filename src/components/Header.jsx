@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useConfig } from '../context/ConfigContext';
 import { useTheme } from '../context/ThemeContext';
 import NotificationBell from './NotificationBell';
 
@@ -10,6 +11,7 @@ export default function Header() {
     const navigate = useNavigate();
     const { isAuthenticated, logout } = useAuth();
     const { cart, cartCount, removeItem } = useCart();
+    const { formatPrice } = useConfig();
     const { dark, toggle: toggleTheme } = useTheme();
     const [cartOpen, setCartOpen] = useState(false);
 
@@ -122,7 +124,7 @@ export default function Header() {
                                                         />
                                                         <div className="flex-1 min-w-0">
                                                             <p className="text-sm text-gray-800 dark:text-gray-100 font-medium truncate">{item.name}</p>
-                                                            <p className="text-xs text-gray-500 dark:text-gray-400">{item.quantity} × COP {Number(item.price).toLocaleString()}</p>
+                                                            <p className="text-xs text-gray-500 dark:text-gray-400">{item.quantity} × {formatPrice(item.price)}</p>
                                                         </div>
                                                         <button
                                                             onClick={(e) => { e.preventDefault(); removeItem(item); }}
@@ -138,7 +140,7 @@ export default function Header() {
                                             <div className="border-t border-gray-100 dark:border-gray-700 p-3">
                                                 <div className="flex justify-between mb-3">
                                                     <span className="text-sm font-semibold text-gray-600 dark:text-gray-300">Total</span>
-                                                    <span className="text-sm font-bold text-gray-800 dark:text-gray-100">COP {cartTotal.toLocaleString()}</span>
+                                                    <span className="text-sm font-bold text-gray-800 dark:text-gray-100">{formatPrice(cartTotal)}</span>
                                                 </div>
                                                 <Link
                                                     to="/cart"

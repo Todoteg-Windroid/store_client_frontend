@@ -2,11 +2,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 
 export default function ProductCard({ product }) {
     const { accountId, isAuthenticated, favoriteIds, addFavoriteId, removeFavoriteId, getFavoriteIdFa } = useAuth();
     const { cart, addToCart, updateQty, removeItem } = useCart();
+    const { formatPrice } = useConfig();
     const navigate = useNavigate();
 
     const isFav = favoriteIds.includes(product?.id);
@@ -142,7 +144,7 @@ export default function ProductCard({ product }) {
                 </Link>
 
                 <div className="flex items-center justify-between mt-auto">
-                    <p className="text-base font-bold text-gray-900 dark:text-gray-100">COP {Number(price).toLocaleString()}</p>
+                    <p className="text-base font-bold text-gray-900 dark:text-gray-100">{formatPrice(price)}</p>
 
                     {product.type !== 'service' && outOfStock ? (
                         <span className="text-xs text-danger font-semibold bg-danger-light px-2 py-1 rounded">

@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Send } from 'lucide-react';
 import { useChat } from '../../context/ChatContext';
+import { useConfig } from '../../context/ConfigContext';
 
 export default function ChatModal() {
     const {
         chatOpen, connected, messages, productRef, productSent,
         closeChat, sendMessage, getEmailFromToken
     } = useChat();
+    const { formatPrice } = useConfig();
 
     const [input, setInput] = useState('');
     const messagesEndRef = useRef(null);
@@ -82,7 +84,7 @@ export default function ChatModal() {
                                                     </p>
                                                 )}
                                                 <p className={`text-xs font-semibold mt-0.5 ${isMine ? 'text-blue-100' : 'text-primary'}`}>
-                                                    COP {Number(msg.productPrice).toLocaleString('es-CO')}
+                                                    {formatPrice(msg.productPrice)}
                                                 </p>
                                             </div>
                                         </div>
@@ -116,7 +118,7 @@ export default function ChatModal() {
                                 )}
                             </div>
                             <span className="text-xs font-semibold text-primary shrink-0">
-                                COP {Number(productRef.price).toLocaleString('es-CO')}
+                                {formatPrice(productRef.price)}
                             </span>
                         </div>
                     )}

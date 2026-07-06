@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -10,6 +11,7 @@ import { STATUS_MAP, getStatusColor } from '../utils/orderStatus';
 export default function Orders() {
     const navigate = useNavigate();
     const { isAuthenticated, user, loading: authLoading } = useAuth();
+    const { formatPrice, currency } = useConfig();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(0);
@@ -214,13 +216,13 @@ export default function Orders() {
                                                     {itemCount} {itemCount === 1 ? 'producto' : 'productos'}
                                                 </span>
                                                 <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                                    COP {Number(order.amount).toLocaleString('es-CO')}
+                                                    {formatPrice(order.amount)}
                                                 </span>
                                             </div>
                                         </div>
                                         <div className="flex gap-2">
                                             <button
-                                                onClick={() => downloadInvoicePDF(order, user)}
+                                                onClick={() => downloadInvoicePDF(order, user, currency)}
                                                 className="px-4 py-2 bg-primary-50 dark:bg-primary/20 text-primary rounded-lg hover:bg-blue-100 dark:hover:bg-primary/30 transition text-sm"
                                             >
                                                 <i className="fa-solid fa-file-pdf mr-1"></i> PDF

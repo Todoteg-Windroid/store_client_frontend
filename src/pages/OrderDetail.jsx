@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
+import { useConfig } from '../context/ConfigContext';
 import productService from '../services/productService';
 import AccountLayout from '../components/AccountLayout';
 import Breadcrumb from '../components/Breadcrumb';
@@ -13,6 +14,7 @@ export default function OrderDetail() {
     const navigate = useNavigate();
     const { isAuthenticated, user, loading: authLoading } = useAuth();
     const { openChat } = useChat();
+    const { formatPrice, currency } = useConfig();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
@@ -95,7 +97,7 @@ export default function OrderDetail() {
                             <i className="fa-solid fa-arrow-left mr-1"></i> Volver
                         </button>
                         <button
-                            onClick={() => downloadInvoicePDF(order, user)}
+                            onClick={() => downloadInvoicePDF(order, user, currency)}
                             className="px-4 py-2 bg-primary-50 dark:bg-primary/20 text-primary rounded-lg hover:bg-blue-100 dark:hover:bg-primary/30 transition text-sm"
                         >
                             <i className="fa-solid fa-file-pdf mr-1"></i> Descargar factura
@@ -150,7 +152,7 @@ export default function OrderDetail() {
                         <div className="space-y-1 text-sm">
                             <div className="flex justify-between text-gray-500 dark:text-gray-400">
                                 <span>Productos ({itemCount})</span>
-                                <span>COP {Number(order.amount).toLocaleString('es-CO')}</span>
+                                <span>{formatPrice(order.amount)}</span>
                             </div>
                             <div className="flex justify-between text-gray-500 dark:text-gray-400">
                                 <span>Envío</span>
@@ -158,7 +160,7 @@ export default function OrderDetail() {
                             </div>
                             <div className="flex justify-between font-bold text-gray-800 dark:text-gray-100 pt-2 border-t border-gray-100 dark:border-gray-700 mt-2">
                                 <span>Total</span>
-                                <span>COP {Number(order.amount).toLocaleString('es-CO')}</span>
+                                <span>{formatPrice(order.amount)}</span>
                             </div>
                         </div>
                     </div>
@@ -187,13 +189,13 @@ export default function OrderDetail() {
                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.variantDetails}</p>
                                 )}
                                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                    COP {Number(item.price).toLocaleString('es-CO')} c/u
+                                    {formatPrice(item.price)} c/u
                                 </p>
                             </div>
                             <div className="text-right flex-shrink-0">
                                 <div className="text-sm dark:text-gray-300">x{item.quantity || 1}</div>
                                 <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                    COP {(Number(item.price) * (item.quantity || 1)).toLocaleString('es-CO')}
+                                    {formatPrice(Number(item.price) * (item.quantity || 1))}
                                 </div>
                             </div>
                         </div>
